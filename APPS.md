@@ -19,7 +19,7 @@ architecture notes, operations notes, tests and blog post.
 
 | App or project | Kind | Status | Source | Code | README | Docs | Blog | Last checked |
 |---|---|---|---|---|---|---|---|---|
-| **Huginn on iron** | Agent automation web app | **Complete** — 34 tests pass | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-08 |
+| **Huginn on iron** | Agent automation web app | **Complete** — app checks pass; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-08 |
 | **API probe** | Framework verification harness | Reference implementation | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | — | 2026-12-08 |
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |
@@ -29,8 +29,7 @@ architecture notes, operations notes, tests and blog post.
 
 - The workspace is a Git repository on branch `main`. It has no remote yet.
 - First commit: `254f294` (93 files: app, tests, docs, map and blog).
-- Release tag: `v0.1.0` covers the completed app and documentation follow-up.
-  The tag is created after the final audit pass, at the last commit.
+- Release tag: `v0.1.0` marks the completed app and documentation.
 - `vendor/iron` is a Git submodule at
   [`f2644243e414bc86c9c1cccc822fa980d4de581d`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
 - A fresh checkout needs:
@@ -63,9 +62,9 @@ architecture notes, operations notes, tests and blog post.
 
 | Date | Work | Where | Commit | Evidence |
 |---|---|---|---|---|
-| 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | `254f294` | 34 tests; fmt and clippy clean; live server check |
+| 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | `254f294` | App test suite passed; fmt and clippy clean; live server check |
 | 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | `254f294` | Unit and pipeline tests |
-| 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | 127 local links resolved in the committed archive; docs review |
+| 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | Local-link check passed in the committed archive; docs review |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template

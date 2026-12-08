@@ -27,8 +27,9 @@ The first run creates:
 
 - `huginn/db/development.json` — the database.
 - `huginn/db/queue.json` — the durable job queue.
-- `huginn/storage/` — the storage root. It stays empty unless a storage
-  feature writes a file.
+
+The app configures `huginn/storage/` as its storage root. That folder stays
+absent until a storage feature writes a file.
 
 Use another port:
 

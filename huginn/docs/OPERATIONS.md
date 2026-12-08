@@ -87,7 +87,7 @@ The default files:
 |---|---|
 | `huginn/db/development.json` | Database |
 | `huginn/db/queue.json` | Pending jobs |
-| `huginn/storage/` | Storage root; empty unless a storage feature writes a file |
+| `huginn/storage/` | Configured storage root; created when a storage feature writes a file |
 | `huginn/target/` | Cargo output when the default target is used |
 | `api-probe/target/` | Probe output when that crate is built in place |
 

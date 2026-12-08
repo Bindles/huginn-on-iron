@@ -13,9 +13,11 @@ folder:
 bun blog/serve.js
 ```
 
-Then open <http://127.0.0.1:3010/blog/index.html>. The script uses `BLOG_PORT`
-if set. Serving `blog/` as the root makes `../APPS.md` and `../huginn/README.md`
-unavailable; that is a serving choice, not a blog defect.
+Then open <http://127.0.0.1:3010/blog/index.html>. Bun is optional; the pages
+also open directly. The script uses `BLOG_PORT` if set. It serves only the blog,
+the root README, the app map, the docs and the Huginn README/docs, not the
+whole workspace. Serving `blog/` as a plain static root makes `../APPS.md` and
+`../huginn/README.md` unavailable; use this script or the workspace root.
 
 ## 2026
 

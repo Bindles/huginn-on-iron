@@ -1,15 +1,29 @@
-// Serve the workspace root so post links like ../APPS.md resolve.
-// Run from the workspace root: bun blog/serve.js
+// Serve only the blog and the documents it links to. Run from the workspace
+// root: bun blog/serve.js
 import { join, normalize, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
 const port = Number(process.env.BLOG_PORT || 3010);
+
+function isAllowed(relative) {
+  return (
+    relative.startsWith("/blog/") ||
+    relative === "/README.md" ||
+    relative === "/APPS.md" ||
+    relative === "/huginn/README.md" ||
+    (relative.startsWith("/docs/") && relative.endsWith(".md")) ||
+    (relative.startsWith("/huginn/docs/") && relative.endsWith(".md"))
+  );
+}
 
 const server = Bun.serve({
   port,
   fetch(request) {
     const pathname = decodeURIComponent(new URL(request.url).pathname);
     const relative = pathname === "/" ? "/blog/index.html" : pathname;
+    if (!isAllowed(relative)) {
+      return new Response("Not found", { status: 404 });
+    }
     const target = normalize(join(root, relative));
     if (target !== root && !target.startsWith(root + sep)) {
       return new Response("Not found", { status: 404 });
@@ -22,4 +36,4 @@ const server = Bun.serve({
 });
 
 console.log(`Build log: http://127.0.0.1:${server.port}/blog/index.html`);
-console.log("Serve the workspace root so ../ links work.");
+console.log("Serving the blog and its linked documents only.");
