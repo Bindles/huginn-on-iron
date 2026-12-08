@@ -1,9 +1,8 @@
-# Generated and external folders
+# Runtime output and workspace tools
 /.freebuff/
-/target/
-/vendor/iron/
+target/
 /api-probe/tmp/
 
-# App runtime data (also covered by huginn/.gitignore)
+# App runtime data
 /huginn/db/
 /huginn/storage/

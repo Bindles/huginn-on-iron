@@ -24,8 +24,8 @@ and the reason, so the boundary is a decision rather than an omission.
 
 ## The iron API these specs are written against
 
-Read from the framework at `vendor/iron` (commit cloned 2026-12-08), not from
-its README:
+Read from the framework at `vendor/iron`, pinned at commit
+`f2644243e414bc86c9c1cccc822fa980d4de581d` (2026-12-08), not from its README:
 
 | Need | API that exists |
 |---|---|

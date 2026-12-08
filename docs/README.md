@@ -6,7 +6,8 @@ This folder holds the clean-room specifications and shared project notes.
 
 - [Workspace README](../README.md) — project entry point.
 - [App map](../APPS.md) — every app, document and contribution.
-- [Build log](../blog/README.md) — milestones and release notes.
+- [Build log](../blog/index.html) — browsable milestones and release notes.
+- [Blog source](../blog/README.md) — post list and writing rules.
 
 ## Port specifications
 

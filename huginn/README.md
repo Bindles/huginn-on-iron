@@ -2,7 +2,7 @@
 
 Huginn is a long-running agent automation app. Agents poll the web, make events
 and pass them to other agents. This is a working clean-room port of Huginn's
-five core agents to [`iron`](../vendor/iron), with a browser UI.
+five core agents to [`iron`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d), with a browser UI.
 
 **Status:** complete first port. 34 tests pass. The app runs on a persisted
 JSON database and a persisted job queue.
@@ -12,6 +12,7 @@ JSON database and a persisted job queue.
 From the workspace root:
 
 ```sh
+git submodule update --init --recursive
 cargo run --manifest-path huginn/Cargo.toml
 ```
 
@@ -26,7 +27,8 @@ The first run creates:
 
 - `huginn/db/development.json` — the database.
 - `huginn/db/queue.json` — the durable job queue.
-- `huginn/storage/` — the storage root, if a feature uses it.
+- `huginn/storage/` — the storage root. It stays empty unless a storage
+  feature writes a file.
 
 Use another port:
 

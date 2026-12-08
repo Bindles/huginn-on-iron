@@ -11,7 +11,7 @@ agent-automation app with a scheduler, event pipeline and browser UI.
 |---|---|
 | Run the finished app | [`huginn/README.md`](huginn/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
-| Read the build story | [`blog/2026-12-08-huginn-on-iron.md`](blog/2026-12-08-huginn-on-iron.md) |
+| Read the build story | [`blog/index.html`](blog/index.html) (open in a browser) |
 | Read the port specifications | [`docs/port-specs/README.md`](docs/port-specs/README.md) |
 | Understand the architecture | [`huginn/docs/ARCHITECTURE.md`](huginn/docs/ARCHITECTURE.md) |
 | Operate or reset the app | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) |
@@ -25,6 +25,15 @@ Digest and Trigger. It includes agent CRUD, sign-in, schedules, a durable job
 queue, event propagation, scenarios, logs, event search and a server-rendered
 UI.
 
+This repository uses a Git submodule for iron. On a new checkout, run:
+
+```sh
+git submodule update --init --recursive
+```
+
+The submodule is pinned to iron commit
+`f2644243e414bc86c9c1cccc822fa980d4de581d`.
+
 ```sh
 cargo run --manifest-path huginn/Cargo.toml
 ```
@@ -32,12 +41,14 @@ cargo run --manifest-path huginn/Cargo.toml
 Open <http://127.0.0.1:3000> and sign in with `admin@example.com` /
 `password`.
 
-Current verification:
+Current verification (2026-12-08):
 
 - 34 tests pass.
 - `cargo fmt --check` passes.
 - `cargo clippy --all-targets -- -D warnings` passes.
 - The app runs against the persisted development database and queue.
+
+The test guide is the canonical coverage record; this is a dated snapshot.
 
 ## Workspace layout
 
@@ -51,12 +62,20 @@ Current verification:
 │   └── port-specs/           clean-room specs for Lobsters, Solidus, Huginn
 ├── huginn/                   completed Huginn port
 ├── api-probe/                framework API verification harness
-└── vendor/iron/              external iron clone (not part of this app's source)
+└── vendor/iron/              iron submodule, pinned to one commit
 ```
 
-`vendor/iron` is a separate Git repository. Do not edit it from this project.
-The Huginn crate consumes it as a path dependency. Clone iron into
-`vendor/iron` before building on a new machine.
+`vendor/iron` is a Git submodule, not app source. Do not edit it from this
+project. The Huginn crate consumes `vendor/iron/crates/iron` and
+`vendor/iron/crates/iron-jobs` as path dependencies. The submodule URL is
+<https://github.com/Bindles/iron> and the pin is
+[`f264424`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
+
+If the submodule is missing:
+
+```sh
+git submodule update --init --recursive
+```
 
 ## Documentation rules
 
@@ -65,7 +84,8 @@ The Huginn crate consumes it as a path dependency. Clone iron into
 - Every new app, contribution or document gets an entry in
   [`APPS.md`](APPS.md).
 - Every release or meaningful milestone gets a post in [`blog/`](blog/).
-- Links must point to files in this repository, not to temporary local paths.
+- Links must point to tracked files or pinned external URLs, not temporary
+  local paths. Vendor links use a GitHub URL at the pinned commit.
 
 ## Source and licence status
 

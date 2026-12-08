@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huginn on iron — Build log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="index.html">Build <span>log</span></a>
+      <nav>
+        <a href="../README.md">Workspace</a>
+        <a href="../APPS.md">App map</a>
+        <a href="../huginn/README.md">Huginn</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="back"><a href="index.html">← All posts</a></p>
+    <p class="kicker">2026-12-08 · Huginn</p>
+    <h1>Huginn on iron: agents, schedules and a real event pipeline</h1>
+    <p class="lede">A working five-agent port with a durable scheduler, a
+      persistent queue and a browser UI. It fetches, filters and forwards events
+      without a request holding the work.</p>
+    <p class="meta">Status: complete first port · 34 tests ·
+      <a href="2026-12-08-huginn-on-iron.md">Markdown source</a></p>
+
+    <h2>What was built</h2>
+    <p>Huginn is a long-running workload with a UI. Agents poll the web, create
+      events and pass them to linked agents. This port implements that loop on
+      iron without changing the framework.</p>
+
+    <table>
+      <thead><tr><th>Agent</th><th>Work</th></tr></thead>
+      <tbody>
+        <tr><td>Website</td><td>Fetch a page and extract fields with CSS selectors.</td></tr>
+        <tr><td>RSS</td><td>Poll a feed, deduplicate entries and emit new items.</td></tr>
+        <tr><td>Post</td><td>Forward an event as JSON or a form.</td></tr>
+        <tr><td>Digest</td><td>Buffer events and emit one batch.</td></tr>
+        <tr><td>Trigger</td><td>Pass an event only when a JSON path matches.</td></tr>
+      </tbody>
+    </table>
+
+    <p>The app also has sign-in, agent CRUD, schedules, manual runs, a file
+      queue, event history, links, scenarios, logs, event search and a shared
+      server-rendered UI.</p>
+
+    <h2>Why it matters</h2>
+    <p>Huginn is the strongest test of the framework's background-work story.
+      A request/response app can hide weak job support. Huginn cannot: every
+      agent run starts outside a request, and every event may start another run.</p>
+
+    <p>The port shows four things:</p>
+    <ol>
+      <li>A durable scheduler can live in app code over <code>iron-jobs</code>.</li>
+      <li>Queue jobs can own a long HTTP run.</li>
+      <li>A unique database claim can stop two workers from running one agent.</li>
+      <li>Propagation can survive retention when the payload travels with the job.</li>
+    </ol>
+
+    <h2>Design choices</h2>
+
+    <h3>Claim before run</h3>
+    <p>The scheduler writes an <code>agent_claims</code> row with a unique
+      <code>agent_id</code>, a token and a ten-minute lease. Only one process can
+      hold it. The scheduler moves <code>next_run_at</code> forward and enqueues
+      a job with that token. A long job renews the lease. A job that lost its
+      token does not start.</p>
+
+    <h3>Durable agent state</h3>
+    <p>RSS dedupe keys and digest buffers live in <code>agent_memories</code>,
+      not in event rows. Deleting old events no longer makes RSS repeat entries
+      or makes a digest lose its buffer.</p>
+
+    <h3>Payload with the delivery job</h3>
+    <p>A receiver job carries the full event payload. Source retention can
+      delete every source event and the receiver still gets the data, with a
+      hop count.</p>
+
+    <h3>Bounded propagation</h3>
+    <p>Each hop is a job. The payload carries <code>_hops</code>; the chain stops
+      at ten hops and writes a warning log.</p>
+
+    <h2>What was checked</h2>
+    <ul>
+      <li>34 tests pass: 23 unit, 1 action, 4 app, 6 pipeline.</li>
+      <li><code>cargo fmt --check</code> passes.</li>
+      <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
+      <li>The server started and answered HTTP.</li>
+      <li>Sign-in, agent creation, the scenario picker and the page set were checked.</li>
+      <li>The existing development database migrated with both agents and the scenario intact.</li>
+      <li>The queued path was tested with a real source, a real receiver and
+        <code>keep_events = 0</code>.</li>
+    </ul>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>No two-process live run. The unique claim index is tested; the full
+        cross-process race was not run.</li>
+      <li>A late retry failure can duplicate a delivery in a rare case.</li>
+      <li>JavaScript agents, third-party senders, full Liquid, OAuth,
+        dry-run previews and a graph UI are out of parity.</li>
+      <li>The <code>agents</code> module is large and should be split later.</li>
+    </ul>
+
+    <h2>Read next</h2>
+    <ul>
+      <li><a href="../huginn/README.md">App README</a></li>
+      <li><a href="../huginn/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="../huginn/docs/OPERATIONS.md">Operations</a></li>
+      <li><a href="../huginn/docs/AGENT-OPTIONS.md">Agent options</a></li>
+      <li><a href="../huginn/docs/TESTING.md">Testing</a></li>
+      <li><a href="../APPS.md">App and contribution map</a></li>
+    </ul>
+  </main>
+
+  <footer class="wrap">
+    <a href="index.html">Build log</a>
+    <a href="../README.md">Workspace README</a>
+    <a href="../APPS.md">App map</a>
+  </footer>
+</body>
+</html>

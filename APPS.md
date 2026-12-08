@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-08
 
-This is the central index for every app, framework project, contribution and
+This is the central tracker for every app, framework project, contribution and
 document in this workspace. Add one row for each new item and link its README,
 architecture notes, operations notes, tests and blog post.
 
@@ -10,19 +10,36 @@ architecture notes, operations notes, tests and blog post.
 
 1. Add the app or project to the registry table.
 2. Add its README and document links.
-3. Add a contribution row when work is delivered.
+3. Add a contribution row when work is delivered. Include the commit id.
 4. Add a blog post for the release or milestone.
-5. Record limits honestly. A known gap is part of the map.
+5. Set **Last checked** to the date you last ran the app's checks.
+6. Record limits honestly. A known gap is part of the map.
 
 ## App registry
 
-| App or project | Kind | Status | Source | Code | README | Docs | Blog |
-|---|---|---|---|---|---|---|---|
-| **Huginn on iron** | Agent automation web app | **Complete** — 34 tests pass | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Build log](blog/2026-12-08-huginn-on-iron.md) |
-| **API probe** | Framework verification harness | Reference implementation | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | — |
-| **iron** | Rust web framework | External dependency, not modified here | iron, MIT | [`vendor/iron/`](vendor/iron/) | [iron README](vendor/iron/README.md) | [Porting notes](vendor/iron/PORTING.md) | — |
-| **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — |
-| **Solidus port** | Planned app | Specification ready | Solidus, BSD-3 | — | — | [Spec](docs/port-specs/solidus.md) | — |
+| App or project | Kind | Status | Source | Code | README | Docs | Blog | Last checked |
+|---|---|---|---|---|---|---|---|---|
+| **Huginn on iron** | Agent automation web app | **Complete** — 34 tests pass | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-08 |
+| **API probe** | Framework verification harness | Reference implementation | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | — | 2026-12-08 |
+| **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
+| **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |
+| **Solidus port** | Planned app | Specification ready | Solidus, BSD-3 | — | — | [Spec](docs/port-specs/solidus.md) | — | — |
+
+## Repository and dependency state
+
+- The workspace is a Git repository on branch `main`. It has no remote yet.
+- First commit: `254f294` (93 files: app, tests, docs, map and blog).
+- Release tag: `v0.1.0` covers the completed app and documentation follow-up.
+- `vendor/iron` is a Git submodule at
+  [`f2644243e414bc86c9c1cccc822fa980d4de581d`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
+- A fresh checkout needs:
+  ```sh
+  git submodule update --init --recursive
+  ```
+- Runtime data is not committed: `huginn/db/`, `huginn/storage/`,
+  `api-probe/tmp/`, every `target/` folder and `.freebuff/`.
+- The root commit includes `huginn/Cargo.lock` and `api-probe/Cargo.lock` so the
+  dependency graph is reproducible.
 
 ## Documentation registry
 
@@ -38,23 +55,24 @@ architecture notes, operations notes, tests and blog post.
 | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) | Run, configure, recover | Current |
 | [`huginn/docs/AGENT-OPTIONS.md`](huginn/docs/AGENT-OPTIONS.md) | Agent option reference | Current |
 | [`huginn/docs/TESTING.md`](huginn/docs/TESTING.md) | Test coverage and commands | Current |
-| [`blog/README.md`](blog/README.md) | Blog index | Current |
+| [`blog/index.html`](blog/index.html) | Browsable build log | Current |
+| [`blog/README.md`](blog/README.md) | Blog source index and format | Current |
 
 ## Contribution log
 
-| Date | Work | Where | Evidence |
-|---|---|---|---|
-| 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | 34 tests; fmt and clippy clean; live server check |
-| 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | Unit and pipeline tests |
-| 2026-12-08 | Added the workspace README, app map, blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | Documentation review |
-| Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | 17 probe tests at probe time |
+| Date | Work | Where | Commit | Evidence |
+|---|---|---|---|---|
+| 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | `254f294` | 34 tests; fmt and clippy clean; live server check |
+| 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | `254f294` | Unit and pipeline tests |
+| 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | 94 local links; docs review |
+| Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template
 
 Copy this block into the registry when adding an app:
 
 ```markdown
-| **App name** | App kind | Status | Source and licence | `path/` | `path/README.md` | Architecture · Operations · Tests | Blog post |
+| **App name** | App kind | Status | Source and licence | `path/` | `path/README.md` | Architecture · Operations · Tests | Post · Source | YYYY-MM-DD |
 ```
 
 Minimum documentation for each new app:
@@ -63,8 +81,8 @@ Minimum documentation for each new app:
 - `docs/ARCHITECTURE.md`: components, data flow and data model.
 - `docs/OPERATIONS.md`: environment, database, queue, reset and recovery.
 - `docs/TESTING.md`: commands, coverage and what is not proven.
-- One blog entry for the milestone.
-- One row in this map.
+- One blog entry for the milestone (HTML page plus Markdown source).
+- One row in this map with a commit id and a last-checked date.
 
 ## Known gaps across the workspace
 
@@ -74,4 +92,6 @@ Minimum documentation for each new app:
 - Huginn has no multi-process end-to-end test. The unique claim index and lease
   are tested, but two live app processes were not run.
 - A late retry failure can still duplicate a delivery in a rare case.
-- `vendor/iron` is an external clone and is not tracked as app source here.
+- `vendor/iron` is a pinned submodule. A build needs it initialized; the
+  repository does not copy the framework source into the app.
+- The workspace has no remote yet. Commit ids are local until a remote is added.

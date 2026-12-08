@@ -6,8 +6,11 @@ troubleshooting.
 ## Prerequisites
 
 - Rust and Cargo. The workspace uses edition 2021.
-- A clone of iron at `vendor/iron`. The app uses path dependencies:
-  `vendor/iron/crates/iron` and `vendor/iron/crates/iron-jobs`.
+- The iron submodule at `vendor/iron`, pinned to commit
+  `f2644243e414bc86c9c1cccc822fa980d4de581d`. Run
+  `git submodule update --init --recursive` after a fresh clone. The app uses
+  path dependencies `vendor/iron/crates/iron` and
+  `vendor/iron/crates/iron-jobs`.
 - Network access only if an agent fetches a remote URL. The app itself builds
   offline after dependencies are cached.
 
@@ -84,10 +87,13 @@ The default files:
 |---|---|
 | `huginn/db/development.json` | Database |
 | `huginn/db/queue.json` | Pending jobs |
-| `huginn/storage/` | Storage root |
+| `huginn/storage/` | Storage root; empty unless a storage feature writes a file |
 | `huginn/target/` | Cargo output when the default target is used |
+| `api-probe/target/` | Probe output when that crate is built in place |
 
-`huginn/db/` and the target folder are ignored by the app's `.gitignore`.
+The root `.gitignore` ignores every `target/` folder, `huginn/db/`,
+`huginn/storage/`, `api-probe/tmp/` and `.freebuff/`. Runtime data must not be
+committed.
 
 ## Configuration
 
@@ -291,7 +297,7 @@ liveness check because it does not need a session.
 | Post fails | URL, method, status or format problem | Read the run error and agent log; test the endpoint |
 | Queue file corrupt | Partial write or manual edit | Stop, move the file aside, restart; pending jobs are lost |
 | Build fails because `huginn.exe` is locked | Server is running | Stop the server, then build |
-| `clippy` fails in `vendor/iron` | External clone changed | Do not edit vendor; use the pinned clone |
+| `clippy` fails in `vendor/iron` | Submodule is at the wrong commit or was edited | Run `git submodule update --init --recursive`; restore the pin `f264424` |
 
 ## Logs
 

@@ -115,8 +115,9 @@ pub fn draw(app: &mut Application) {
 }
 ```
 
-The route table is tested: run, toggle and scenario-run must be POST, and no
-custom action uses a GET path that mutates data.
+The route table test asserts that run, toggle and scenario-run are mounted as
+POST actions, and that the generated agent paths are `/agents` and
+`/agents/:id`. It does not enumerate every other HTTP method.
 
 ## The scheduler and claims
 

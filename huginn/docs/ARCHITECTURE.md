@@ -273,9 +273,9 @@ timestamps. Indexes on `next_run_at` and `kind`.
 
 ### `links`
 
-`id`, `source_id`, `receiver_id`. Unique index on the pair. A link cannot point
-to itself through the database, but the UI and controller enforce that the
-source and receiver differ.
+`id`, `source_id`, `receiver_id`. Unique index on the pair. The database does
+not reject a self-link; the links controller rejects it and renders a field
+error.
 
 ### `agent_logs`
 
