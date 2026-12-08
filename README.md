@@ -11,7 +11,7 @@ agent-automation app with a scheduler, event pipeline and browser UI.
 |---|---|
 | Run the finished app | [`huginn/README.md`](huginn/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
-| Read the build story | [`blog/index.html`](blog/index.html) (open in a browser) |
+| Read the build story | [`blog/index.html`](blog/index.html) (open it directly, or run `bun blog/serve.js`) |
 | Read the port specifications | [`docs/port-specs/README.md`](docs/port-specs/README.md) |
 | Understand the architecture | [`huginn/docs/ARCHITECTURE.md`](huginn/docs/ARCHITECTURE.md) |
 | Operate or reset the app | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) |

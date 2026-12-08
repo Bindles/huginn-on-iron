@@ -78,7 +78,7 @@ tests); see [API-PROBE.md](API-PROBE.md) for the claims that had to change befor
 app code. **Huginn is now implemented** in [`huginn/`](../../huginn) with 34
 tests, including the scheduler, HTTP agents, propagation and every page. Its
 [README](../../huginn/README.md), [architecture notes](../../huginn/docs/ARCHITECTURE.md),
-[build log](../../blog/2026-12-08-huginn-on-iron.md) and [app map](../../APPS.md)
+[build log](../../blog/huginn-on-iron.html) and [app map](../../APPS.md)
 are the current documentation entry points. The Lobsters and Solidus specs
 themselves are still not compiled: their first phase is a scaffold whose exit
 test is `cargo check` plus one end-to-end request through `Application::call`.

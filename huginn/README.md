@@ -220,7 +220,7 @@ locked while it runs.
 - [Testing](docs/TESTING.md) — coverage map and what is not proven.
 - [Huginn specification](../docs/port-specs/huginn.md) — source behaviour and
   parity boundary.
-- [Build log](../blog/2026-12-08-huginn-on-iron.md) — the port story.
+- [Build log](../blog/huginn-on-iron.html) — the port story.
 - [App map](../APPS.md) — every app and document in the workspace.
 
 ## Project layout

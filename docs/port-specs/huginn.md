@@ -274,9 +274,9 @@ uses an in-process tokio listener, not a public network dependency.
 - 4 app tests.
 - 6 pipeline tests.
 
-`cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass. The
-app starts against the persisted development database. The README and detailed
-documents are in [`huginn/docs/`](../../huginn/docs).
+`cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass. The app starts against the persisted development database. The README and
+detailed documents are in [`huginn/docs/`](../../huginn/docs), and the
+[browsable build log](../../blog/huginn-on-iron.html) records the delivery.
 
 Known limits are recorded in the README and the app map: no two-process live
 run, no full delivery idempotency, and no indexed JSON search at large scale.

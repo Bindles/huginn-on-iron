@@ -30,6 +30,7 @@ architecture notes, operations notes, tests and blog post.
 - The workspace is a Git repository on branch `main`. It has no remote yet.
 - First commit: `254f294` (93 files: app, tests, docs, map and blog).
 - Release tag: `v0.1.0` covers the completed app and documentation follow-up.
+  The tag is created after the final audit pass, at the last commit.
 - `vendor/iron` is a Git submodule at
   [`f2644243e414bc86c9c1cccc822fa980d4de581d`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
 - A fresh checkout needs:
@@ -64,7 +65,7 @@ architecture notes, operations notes, tests and blog post.
 |---|---|---|---|---|
 | 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | `254f294` | 34 tests; fmt and clippy clean; live server check |
 | 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | `254f294` | Unit and pipeline tests |
-| 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | 94 local links; docs review |
+| 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | 127 local links resolved in the committed archive; docs review |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template
@@ -95,3 +96,5 @@ Minimum documentation for each new app:
 - `vendor/iron` is a pinned submodule. A build needs it initialized; the
   repository does not copy the framework source into the app.
 - The workspace has no remote yet. Commit ids are local until a remote is added.
+- The blog stores each post as Markdown source and rendered HTML. Update both
+  when the evidence changes, or add a generator in a later pass.
