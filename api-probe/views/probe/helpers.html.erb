@@ -1,0 +1,34 @@
+<% content_for :head do %><meta name="probe" content="1"><% end %>
+<h1><%= @story.title %></h1>
+<p class="plural"><%= pluralize(@n, "story") %></p>
+<p class="truncate"><%= truncate(@story.description, 12) %></p>
+<p class="ago"><%= time_ago(@when) %></p>
+<p class="money"><%= number_to_currency(@price) %></p>
+<p class="join"><%= join_path(urls.stories, @story.id) %></p>
+<p class="csrf"><%= csrf_token %></p>
+<ul class="items"><% @items.each do |item| %><li><%= item.name %></li><% end %></ul>
+<%= render "probe/item", item: @first_item %>
+
+<%- form_with_resource("stories", @story, "", "stack") do |form| %>
+  <%- form.label("title", "Title") %>
+  <%- form.text_field("title", @story.title, "Title") %>
+  <%- form.text_area("description", @story.description, "Description", 3) %>
+  <%- form.check_box("is_expired") %>
+  <%- form.select("status", @status_options, "draft") %>
+  <%- form.file_field("cover", "image/png") %>
+  <%- form.submit("Save", "button") %>
+  <%- fields_for(form, "comments_attributes", 0, @nested_comment) do |comment| %>
+    <%- comment.label("author", "Name") %>
+    <%- comment.text_field("author", @nested_comment.author, "Ada") %>
+    <%- comment.text_area("body", @nested_comment.body, "Body", 3) %>
+  <% end %>
+<% end %>
+
+<%- form_with(@story, "/probe/stories", "", "stack") do |form| %>
+  <%- form.text_field("title", @story.title) %>
+<% end %>
+
+<%- form_tag("/probe", "post", "stack") %>
+  <p>plain form</p>
+<%- form_end() %>
+<%- button_to("Delete", "/probe/1", "delete") %>

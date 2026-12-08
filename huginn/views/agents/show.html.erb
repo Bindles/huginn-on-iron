@@ -1,0 +1,84 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><code><%= @agent.kind %></code> · <span class="badge <%= @status %>"><%= @status %></span></p>
+    <h1><%= @agent.name %></h1>
+    <p class="lede">Scheduled <strong><%= @agent.schedule %></strong>. <% if @agent.is_disabled %>Disabled agents do not get a next run.<% else %>The scheduler claims due agents and enqueues one job each.<% end %></p>
+  </div>
+  <div class="head-actions">
+    <form class="inline" method="post" action="/agents/<%= @agent.id %>/run">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button" type="submit">Run now</button>
+    </form>
+    <form class="inline" method="post" action="/agents/<%= @agent.id %>/toggle">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button ghost" type="submit"><% if @agent.is_disabled %>Enable<% else %>Disable<% end %></button>
+    </form>
+    <a class="button ghost" href="<%= join_path(urls.agents, @agent.id) %>/edit">Edit</a>
+    <form class="inline" method="post" action="<%= join_path(urls.agents, @agent.id) %>">
+      <input type="hidden" name="_method" value="delete">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button danger" type="submit">Delete</button>
+    </form>
+  </div>
+</section>
+
+<% if @agent.last_error %>
+  <p class="flash alert"><strong>Last error:</strong> <%= @agent.last_error %></p>
+<% end %>
+
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Configuration</h2>
+    <dl class="facts">
+      <dt>Type</dt><dd><code><%= @agent.kind %></code></dd>
+      <dt>Schedule</dt><dd><%= @agent.schedule %></dd>
+      <dt>Next run</dt><dd><% if @agent.next_run_at %><%= @agent.next_run_at %><% else %>—<% end %></dd>
+      <dt>Last run</dt><dd><% if @agent.last_run_at %><%= @agent.last_run_at %><% else %>never<% end %></dd>
+      <dt>Keep events</dt><dd><%= @agent.keep_events %></dd>
+      <dt>Status</dt><dd><span class="badge <%= @status %>"><%= @status %></span></dd>
+    </dl>
+    <h3>Options</h3>
+    <pre class="code-block"><%= @options_pretty %></pre>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Events</h2>
+      <a class="link" href="/events?agent_id=<%= @agent.id %>">All events</a>
+    </div>
+    <% if @events.empty? %>
+      <p class="empty">No events yet. Run the agent to collect the first one.</p>
+    <% else %>
+      <ul class="event-list">
+        <% @events.each do |event| %>
+          <li>
+            <a href="<%= join_path(urls.events, event.id) %>"><code><%= event.preview %></code></a>
+            <span class="row-sub"><%= event.created_ago %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Log</h2>
+      <a class="link" href="/logs?agent_id=<%= @agent.id %>">All logs</a>
+    </div>
+    <% if @logs.empty? %>
+      <p class="empty">No log rows. Successful runs do not write noise; errors and notes appear here.</p>
+    <% else %>
+      <ul class="log-list">
+        <% @logs.each do |log| %>
+          <li class="log <%= log.level %>">
+            <span class="log-level"><%= log.level %></span>
+            <span class="log-message"><%= log.message %></span>
+            <span class="row-sub"><%= log.created_ago %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>
+
+<p class="back-link"><a href="<%= urls.agents %>">← All agents</a></p>

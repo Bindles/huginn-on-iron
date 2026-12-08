@@ -1,0 +1,28 @@
+<section class="auth-wrap">
+  <div class="auth-card">
+    <p class="eyebrow">Shared install</p>
+    <h1>Sign in to Huginn</h1>
+    <p class="lede">One account runs every agent in this install. The scheduler and the UI share it.</p>
+
+    <form method="post" action="/sessions" class="stack auth-form">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <label for="session_email">
+        Email
+        <input id="session_email" type="email" name="session[email]" value="<%= @email %>" autocomplete="username" autofocus required>
+      </label>
+      <label for="session_password">
+        Password
+        <input id="session_password" type="password" name="session[password]" autocomplete="current-password" required>
+      </label>
+      <button class="button" type="submit">Sign in</button>
+    </form>
+
+    <% if @errors %>
+      <div class="auth-errors">
+        <%= render "/shared/errors" %>
+      </div>
+    <% end %>
+
+    <p class="hint auth-hint">Demo account: <code>admin@example.com</code> / <code>password</code></p>
+  </div>
+</section>

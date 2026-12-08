@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Huginn · agents on iron</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/agents">Huginn<span>on iron</span></a>
+    <nav class="site-nav">
+      <a href="/agents">Agents</a>
+      <a href="/events">Events</a>
+      <a href="/logs">Logs</a>
+      <a href="/links">Links</a>
+      <a href="/scenarios">Scenarios</a>
+      <span class="nav-separator"></span>
+      <% if @current_user %>
+        <span class="who"><%= @current_user.email %></span>
+        <form class="inline" method="post" action="/sessions/sign_out">
+          <input type="hidden" name="_method" value="delete">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="link" type="submit">Sign out</button>
+        </form>
+      <% else %>
+        <a class="button ghost small" href="/sessions/new">Sign in</a>
+      <% end %>
+    </nav>
+  </header>
+
+  <% if flash.notice %><p class="flash notice"><%= flash.notice %></p><% end %>
+  <% if flash.alert %><p class="flash alert"><%= flash.alert %></p><% end %>
+
+  <main class="page">
+    <%= yield %>
+  </main>
+
+  <footer class="site-footer">
+    <p>Huginn's five core agents, scheduled by <strong>iron-jobs</strong>.</p>
+    <p>Website · RSS · Post · Digest · Trigger</p>
+  </footer>
+</body>
+</html>

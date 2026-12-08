@@ -1,0 +1,26 @@
+<%- form_with_resource("links", @link, "", "stack") do |form| %>
+  <% if @errors.base %><p class="field-error"><%= @errors.base.first %></p><% end %>
+
+  <%- form.label("source_id", "Source agent") %>
+  <select name="link[source_id]" id="link_source_id">
+    <option value="">Choose an agent</option>
+    <% @agents.each do |agent| %>
+      <option value="<%= agent.id %>" <% if agent.id == @link.source_id %>selected<% end %>><%= agent.name %></option>
+    <% end %>
+  </select>
+  <% if @errors.source_id %><p class="field-error"><%= @errors.source_id.first %></p><% end %>
+
+  <%- form.label("receiver_id", "Receiver agent") %>
+  <select name="link[receiver_id]" id="link_receiver_id">
+    <option value="">Choose an agent</option>
+    <% @agents.each do |agent| %>
+      <option value="<%= agent.id %>" <% if agent.id == @link.receiver_id %>selected<% end %>><%= agent.name %></option>
+    <% end %>
+  </select>
+  <% if @errors.receiver_id %><p class="field-error"><%= @errors.receiver_id.first %></p><% end %>
+
+  <div class="actions">
+    <%- form.submit("Save link", "button") %>
+    <a class="button ghost" href="<%= urls.links %>">Cancel</a>
+  </div>
+<% end %>

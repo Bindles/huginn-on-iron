@@ -1,0 +1,19 @@
+<article class="event">
+  <p class="meta">
+    <span class="badge">Event #<%= @event.id %></span>
+    from <a href="/agents/<%= @agent.id %>"><%= @agent.name %></a>
+    · <%= @created_ago %>
+  </p>
+
+  <h1>Event payload</h1>
+  <pre class="payload"><%= @payload_pretty %></pre>
+
+  <div class="actions">
+    <a class="button ghost" href="<%= urls.events %>">All events</a>
+    <form method="post" action="/events/<%= @event.id %>" class="inline">
+      <input type="hidden" name="_method" value="delete">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button danger" type="submit">Delete event</button>
+    </form>
+  </div>
+</article>

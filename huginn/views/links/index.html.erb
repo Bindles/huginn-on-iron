@@ -1,0 +1,35 @@
+<section class="page-head">
+  <div>
+    <h1>Links</h1>
+    <p class="lede">Events flow from a source agent to a receiver agent. Each hop is a job.</p>
+  </div>
+  <a class="button" href="<%= urls.new_link %>">New link</a>
+</section>
+
+<% if @links.empty? %>
+  <p class="empty">No links yet. Connect two agents so events can propagate.</p>
+<% else %>
+  <table class="data-table">
+    <thead>
+      <tr><th>Source</th><th></th><th>Receiver</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% @links.each do |link| %>
+        <tr>
+          <td><a href="/agents/<%= link.source_id %>"><%= link.source_name %></a></td>
+          <td class="arrow">→</td>
+          <td><a href="/agents/<%= link.receiver_id %>"><%= link.receiver_name %></a></td>
+          <td class="row-actions">
+            <a href="/links/<%= link.id %>">Show</a>
+            <a href="/links/<%= link.id %>/edit">Edit</a>
+            <form method="post" action="/links/<%= link.id %>" class="inline">
+              <input type="hidden" name="_method" value="delete">
+              <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+              <button class="link-button danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

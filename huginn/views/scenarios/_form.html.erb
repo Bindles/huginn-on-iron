@@ -1,0 +1,36 @@
+<%- form_with_resource("scenarios", @scenario, "", "stack") do |form| %>
+  <% if @errors.base %><p class="field-error"><%= @errors.base.first %></p><% end %>
+
+  <%- form.label("name", "Name") %>
+  <%- form.text_field("name", @scenario.name, "Nightly digest") %>
+  <% if @errors.name %><p class="field-error"><%= @errors.name.first %></p><% end %>
+
+  <%- form.label("description", "Description") %>
+  <%- form.text_area("description", @scenario.description, "What this group does", 4) %>
+  <% if @errors.description %><p class="field-error"><%= @errors.description.first %></p><% end %>
+
+  <fieldset class="agent-picker">
+    <legend>Agents in this scenario</legend>
+    <% if @agents.empty? %>
+      <p class="empty">No agents exist yet. Create one first.</p>
+    <% else %>
+      <% @agents.each do |agent| %>
+        <label class="checkbox picker-row">
+          <input type="checkbox" name="scenario[agent_ids][]" value="<%= agent.id %>" <% if agent.selected %>checked<% end %>>
+          <span><strong><%= agent.name %></strong> <code><%= agent.kind %></code></span>
+        </label>
+      <% end %>
+    <% end %>
+  </fieldset>
+  <% if @errors.agent_ids %><p class="field-error"><%= @errors.agent_ids.first %></p><% end %>
+
+  <label class="checkbox">
+    <%- form.check_box("is_public") %>
+    Public scenario
+  </label>
+
+  <div class="actions">
+    <%- form.submit("Save scenario", "button") %>
+    <a class="button ghost" href="<%= urls.scenarios %>">Cancel</a>
+  </div>
+<% end %>

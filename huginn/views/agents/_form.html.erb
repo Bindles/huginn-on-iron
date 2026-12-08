@@ -1,0 +1,51 @@
+<%- form_with_resource("agents", @agent, "", "stack agent-form") do |form| %>
+  <%= render "/shared/errors" %>
+
+  <div class="form-grid">
+    <div class="field field-wide">
+      <%- form.label("name", "Name") %>
+      <%- form.text_field("name", @agent.name, "Fetch the front page") %>
+      <p class="hint">Shown in the list and on every event page.</p>
+    </div>
+
+    <div class="field">
+      <%- form.label("kind", "Type") %>
+      <%- form.select("kind", @kind_options) %>
+      <p class="hint">Website and RSS produce events; Post, Digest and Trigger consume them.</p>
+    </div>
+
+    <div class="field">
+      <%- form.label("schedule", "Schedule") %>
+      <%- form.select("schedule", @schedule_options) %>
+    </div>
+
+    <div class="field">
+      <%- form.label("keep_events", "Keep events") %>
+      <%- form.text_field("keep_events", @agent.keep_events, "100") %>
+      <p class="hint">Newest rows retained after each run. Use 0 to keep none.</p>
+    </div>
+
+    <div class="field checkbox-field">
+      <label class="checkbox">
+        <%- form.check_box("is_disabled") %>
+        Disable this agent
+      </label>
+      <p class="hint">A disabled agent keeps its rows but gets no next run.</p>
+    </div>
+  </div>
+
+  <div class="field field-wide">
+    <%- form.label("options", "Options (JSON)") %>
+    <%- form.text_area("options", @options_json, "{\"kind\":\"website\",\"url\":\"https://example.com\",\"selectors\":{\"title\":\"h1\"}}", 14) %>
+    <p class="hint">
+      One object with a <code>kind</code>. Supported kinds: <code>website</code>,
+      <code>rss</code>, <code>post</code>, <code>digest</code>, <code>trigger</code>.
+      A bad field is reported here, not on the next tick.
+    </p>
+  </div>
+
+  <div class="form-actions">
+    <%- form.submit("Save agent", "button") %>
+    <% if @agent.id %><a class="button ghost" href="<%= join_path(urls.agents, @agent.id) %>">Cancel</a><% else %><a class="button ghost" href="<%= urls.agents %>">Cancel</a><% end %>
+  </div>
+<% end %>

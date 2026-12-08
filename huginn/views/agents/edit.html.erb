@@ -1,0 +1,11 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Edit agent</p>
+    <h1><%= @agent.name %></h1>
+    <p class="lede">Changing the schedule recomputes the next run from this moment.</p>
+  </div>
+</section>
+
+<%= render "/agents/form" %>
+
+<p class="back-link"><a href="<%= join_path(urls.agents, @agent.id) %>">← Back to agent</a></p>

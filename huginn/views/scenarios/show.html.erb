@@ -1,0 +1,40 @@
+<article class="scenario">
+  <p class="meta">
+    <span class="badge">Scenario #<%= @scenario.id %></span>
+    <% if @scenario.is_public %><span class="badge">Public</span><% else %><span class="badge draft">Private</span><% end %>
+  </p>
+  <h1><%= @scenario.name %></h1>
+  <% if @scenario.description %>
+    <p class="lede"><%= @scenario.description %></p>
+  <% end %>
+
+  <section class="panel">
+    <h2>Agents</h2>
+    <% if @agents.empty? %>
+      <p class="empty">No agents in this scenario yet. Edit it and tick the agents to add.</p>
+    <% else %>
+      <ul class="plain-list">
+        <% @agents.each do |agent| %>
+          <li>
+            <a href="/agents/<%= agent.id %>"><%= agent.name %></a>
+            <span class="badge"><%= agent.kind %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+
+  <div class="actions">
+    <a class="button ghost" href="<%= urls.scenarios %>">All scenarios</a>
+    <a class="button" href="/scenarios/<%= @scenario.id %>/edit">Edit scenario</a>
+    <form method="post" action="/scenarios/<%= @scenario.id %>/run" class="inline">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button" type="submit">Run scenario</button>
+    </form>
+    <form method="post" action="/scenarios/<%= @scenario.id %>" class="inline">
+      <input type="hidden" name="_method" value="delete">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button danger" type="submit">Delete scenario</button>
+    </form>
+  </div>
+</article>

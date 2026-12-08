@@ -1,0 +1,20 @@
+[package]
+name = "api-probe"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# A throwaway crate: it exists so `cargo check` proves which iron APIs the
+# three port specs actually have, before any app code is written against them.
+# It is not part of a workspace and nothing depends on it.
+[dependencies]
+# SQLite only: the network adapters are not part of the claims being checked,
+# and this keeps rusqlite's bundled build the only native dependency.
+iron = { path = "../vendor/iron/crates/iron", default-features = false, features = ["sqlite"] }
+iron-jobs = { path = "../vendor/iron/crates/iron-jobs" }
+iron-mail = { path = "../vendor/iron/crates/iron-mail" }
+iron-cable = { path = "../vendor/iron/crates/iron-cable" }
+iron-storage = { path = "../vendor/iron/crates/iron-storage" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

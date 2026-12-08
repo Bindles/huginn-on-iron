@@ -1,0 +1,20 @@
+[package]
+name = "huginn"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Huginn's five core agents, scheduler and UI on iron."
+
+[dependencies]
+iron = { path = "../vendor/iron/crates/iron" }
+iron-jobs = { path = "../vendor/iron/crates/iron-jobs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "charset"] }
+scraper = "0.21"
+feed-rs = "2"
+argon2 = "0.5"
+rand = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

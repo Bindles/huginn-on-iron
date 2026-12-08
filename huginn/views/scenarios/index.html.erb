@@ -1,0 +1,41 @@
+<section class="page-head">
+  <div>
+    <h1>Scenarios</h1>
+    <p class="lede"><%= pluralize(@scenario_count, "scenario") %> grouping the shared agents.</p>
+  </div>
+  <a class="button" href="<%= urls.new_scenario %>">New scenario</a>
+</section>
+
+<% if @scenarios.empty? %>
+  <p class="empty">No scenarios yet. Group agents to run them together.</p>
+<% else %>
+  <table class="data-table">
+    <thead>
+      <tr><th>Name</th><th>Visibility</th><th>Agents</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% @scenarios.each do |scenario| %>
+        <tr>
+          <td><a href="<%= join_path(urls.scenarios, scenario.id) %>"><%= scenario.name %></a></td>
+          <td>
+            <% if scenario.is_public %>
+              <span class="badge">Public</span>
+            <% else %>
+              <span class="badge draft">Private</span>
+            <% end %>
+          </td>
+          <td><%= pluralize(scenario.agent_count, "agent") %></td>
+          <td class="row-actions">
+            <a href="<%= join_path(urls.scenarios, scenario.id) %>">Show</a>
+            <a href="/scenarios/<%= scenario.id %>/edit">Edit</a>
+            <form method="post" action="/scenarios/<%= scenario.id %>" class="inline">
+              <input type="hidden" name="_method" value="delete">
+              <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+              <button class="link-button danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

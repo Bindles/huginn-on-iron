@@ -1,0 +1,63 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Automation</p>
+    <h1>Agents</h1>
+    <p class="lede"><%= pluralize(@agents.len, "agent") %> in this shared install. Each row shows what the scheduler will run next.</p>
+  </div>
+  <a class="button" href="<%= urls.new_agent %>">New agent</a>
+</section>
+
+<% if @agents.empty? %>
+  <section class="empty-state">
+    <h2>No agents yet</h2>
+    <p>Create a Website or RSS agent to start collecting events. Post, Digest and Trigger agents consume the events other agents emit.</p>
+    <a class="button" href="<%= urls.new_agent %>">Create the first agent</a>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table agents-table">
+      <thead>
+        <tr>
+          <th>Agent</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Last run</th>
+          <th>Last event</th>
+          <th class="numeric">Events</th>
+          <th class="actions-col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @agents.each do |agent| %>
+          <tr>
+            <td>
+              <a class="row-title" href="<%= join_path(urls.agents, agent.id) %>"><%= agent.name %></a>
+              <span class="row-sub">#<%= agent.id %> · <%= agent.schedule %></span>
+            </td>
+            <td><code><%= agent.kind %></code></td>
+            <td><span class="badge <%= agent.status %>"><%= agent.status %></span></td>
+            <td class="muted"><%= agent.last_run_ago %></td>
+            <td><% if agent.last_event_preview %><code class="preview"><%= truncate(agent.last_event_preview, 60) %></code><% else %><span class="muted">—</span><% end %></td>
+            <td class="numeric"><%= agent.event_count %></td>
+            <td class="row-actions">
+              <form class="inline" method="post" action="/agents/<%= agent.id %>/run">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <button class="link" type="submit">Run</button>
+              </form>
+              <form class="inline" method="post" action="/agents/<%= agent.id %>/toggle">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <button class="link" type="submit"><% if agent.is_disabled %>Enable<% else %>Disable<% end %></button>
+              </form>
+              <a class="link" href="<%= join_path(urls.agents, agent.id) %>/edit">Edit</a>
+              <form class="inline" method="post" action="<%= join_path(urls.agents, agent.id) %>">
+                <input type="hidden" name="_method" value="delete">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <button class="link danger" type="submit">Delete</button>
+              </form>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

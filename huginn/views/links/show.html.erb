@@ -1,0 +1,20 @@
+<article class="link">
+  <p class="meta"><span class="badge">Link #<%= @link.id %></span></p>
+  <h1><%= @source.name %> → <%= @receiver.name %></h1>
+  <p class="lede">Events the source emits are passed to the receiver, one job per hop.</p>
+
+  <dl class="facts">
+    <dt>Source</dt><dd><a href="/agents/<%= @source.id %>"><%= @source.name %></a></dd>
+    <dt>Receiver</dt><dd><a href="/agents/<%= @receiver.id %>"><%= @receiver.name %></a></dd>
+  </dl>
+
+  <div class="actions">
+    <a class="button ghost" href="<%= urls.links %>">All links</a>
+    <a class="button" href="/links/<%= @link.id %>/edit">Edit link</a>
+    <form method="post" action="/links/<%= @link.id %>" class="inline">
+      <input type="hidden" name="_method" value="delete">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <button class="button danger" type="submit">Delete link</button>
+    </form>
+  </div>
+</article>

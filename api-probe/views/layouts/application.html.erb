@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>api-probe</title>
+  <%= yield :head %>
+</head>
+<body>
+  <main>
+    <% if flash.notice %><p class="flash notice"><%= flash.notice %></p><% end %>
+    <% if flash.alert %><p class="flash alert"><%= flash.alert %></p><% end %>
+    <%= yield %>
+  </main>
+</body>
+</html>

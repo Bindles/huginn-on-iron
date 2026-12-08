@@ -1,0 +1,4 @@
+<h1><%= @story.title %></h1>
+<p><%= @comments.size %> comments</p>
+<p class="canonical"><%= @canonical_url %></p>
+<ul><% @tags.each do |tag| %><li><%= tag.name %></li><% end %></ul>

@@ -1,0 +1,37 @@
+<section class="page-head">
+  <div>
+    <h1>Agent logs</h1>
+    <p class="lede">Errors and notes from every run.</p>
+  </div>
+</section>
+
+<form method="get" action="/logs" class="filters">
+  <label for="agent_id">Agent</label>
+  <select name="agent_id" id="agent_id">
+    <option value="">All agents</option>
+    <% @agents.each do |agent| %>
+      <option value="<%= agent.id %>" <% if @filter_agent_id == agent.id %>selected<% end %>><%= agent.name %></option>
+    <% end %>
+  </select>
+  <button class="button ghost" type="submit">Filter</button>
+</form>
+
+<% if @logs.empty? %>
+  <p class="empty">No log lines yet.</p>
+<% else %>
+  <table class="data-table">
+    <thead>
+      <tr><th>Level</th><th>Agent</th><th>Message</th><th>When</th></tr>
+    </thead>
+    <tbody>
+      <% @logs.each do |log| %>
+        <tr>
+          <td><span class="badge level-<%= log.level %>"><%= log.level %></span></td>
+          <td><a href="/agents/<%= log.agent_id %>"><%= log.agent_name %></a></td>
+          <td><%= log.message %></td>
+          <td><%= log.created_ago %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>
