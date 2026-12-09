@@ -11,7 +11,7 @@
   <div class="actions">
     <a class="button ghost" href="<%= urls.links %>">All links</a>
     <a class="button" href="/links/<%= @link.id %>/edit">Edit link</a>
-    <form method="post" action="/links/<%= @link.id %>" class="inline">
+    <form method="post" action="/links/<%= @link.id %>" class="inline" onsubmit="return confirm('Delete this link?')">
       <input type="hidden" name="_method" value="delete">
       <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
       <button class="button danger" type="submit">Delete link</button>

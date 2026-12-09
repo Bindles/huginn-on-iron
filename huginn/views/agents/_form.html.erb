@@ -9,12 +9,6 @@
     </div>
 
     <div class="field">
-      <%- form.label("kind", "Type") %>
-      <%- form.select("kind", @kind_options) %>
-      <p class="hint">Website and RSS produce events; Post, Digest and Trigger consume them.</p>
-    </div>
-
-    <div class="field">
       <%- form.label("schedule", "Schedule") %>
       <%- form.select("schedule", @schedule_options) %>
     </div>
@@ -38,9 +32,11 @@
     <%- form.label("options", "Options (JSON)") %>
     <%- form.text_area("options", @options_json, "{\"kind\":\"website\",\"url\":\"https://example.com\",\"selectors\":{\"title\":\"h1\"}}", 14) %>
     <p class="hint">
-      One object with a <code>kind</code>. Supported kinds: <code>website</code>,
-      <code>rss</code>, <code>post</code>, <code>digest</code>, <code>trigger</code>.
-      A bad field is reported here, not on the next tick.
+      One object with a <code>kind</code>; that kind is the agent type. Supported
+      kinds: <code>website</code>, <code>rss</code>, <code>post</code>,
+      <code>digest</code>, <code>trigger</code>. Website and RSS produce events;
+      Post, Digest and Trigger consume them. A bad field is reported here, not
+      on the next tick.
     </p>
   </div>
 

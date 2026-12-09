@@ -2,7 +2,7 @@
   <div>
     <p class="eyebrow"><code><%= @agent.kind %></code> · <span class="badge <%= @status %>"><%= @status %></span></p>
     <h1><%= @agent.name %></h1>
-    <p class="lede">Scheduled <strong><%= @agent.schedule %></strong>. <% if @agent.is_disabled %>Disabled agents do not get a next run.<% else %>The scheduler claims due agents and enqueues one job each.<% end %></p>
+    <p class="lede"><strong><%= @schedule_label %></strong> schedule. <% if @agent.is_disabled %>This agent is disabled and gets no next run.<% elsif @agent.schedule == "never" %>Manual runs only. Use <strong>Run now</strong> when you need it.<% else %>Next run: <%= @next_run_label %>.<% end %></p>
   </div>
   <div class="head-actions">
     <form class="inline" method="post" action="/agents/<%= @agent.id %>/run">
@@ -14,7 +14,7 @@
       <button class="button ghost" type="submit"><% if @agent.is_disabled %>Enable<% else %>Disable<% end %></button>
     </form>
     <a class="button ghost" href="<%= join_path(urls.agents, @agent.id) %>/edit">Edit</a>
-    <form class="inline" method="post" action="<%= join_path(urls.agents, @agent.id) %>">
+    <form class="inline" method="post" action="<%= join_path(urls.agents, @agent.id) %>" onsubmit="return confirm('Delete this agent and all of its events, logs and links?')">
       <input type="hidden" name="_method" value="delete">
       <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
       <button class="button danger" type="submit">Delete</button>
@@ -31,9 +31,9 @@
     <h2>Configuration</h2>
     <dl class="facts">
       <dt>Type</dt><dd><code><%= @agent.kind %></code></dd>
-      <dt>Schedule</dt><dd><%= @agent.schedule %></dd>
-      <dt>Next run</dt><dd><% if @agent.next_run_at %><%= @agent.next_run_at %><% else %>—<% end %></dd>
-      <dt>Last run</dt><dd><% if @agent.last_run_at %><%= @agent.last_run_at %><% else %>never<% end %></dd>
+      <dt>Schedule</dt><dd><%= @schedule_label %></dd>
+      <dt>Next run</dt><dd><%= @next_run_label %></dd>
+      <dt>Last run</dt><dd><%= @last_run_label %></dd>
       <dt>Keep events</dt><dd><%= @agent.keep_events %></dd>
       <dt>Status</dt><dd><span class="badge <%= @status %>"><%= @status %></span></dd>
     </dl>

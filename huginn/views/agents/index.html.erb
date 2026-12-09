@@ -2,7 +2,7 @@
   <div>
     <p class="eyebrow">Automation</p>
     <h1>Agents</h1>
-    <p class="lede"><%= pluralize(@agents.len, "agent") %> in this shared install. Each row shows what the scheduler will run next.</p>
+    <p class="lede"><%= pluralize(@agents.len, "agent") %> in this shared install. Each row shows the latest run and event.</p>
   </div>
   <a class="button" href="<%= urls.new_agent %>">New agent</a>
 </section>
@@ -49,7 +49,7 @@
                 <button class="link" type="submit"><% if agent.is_disabled %>Enable<% else %>Disable<% end %></button>
               </form>
               <a class="link" href="<%= join_path(urls.agents, agent.id) %>/edit">Edit</a>
-              <form class="inline" method="post" action="<%= join_path(urls.agents, agent.id) %>">
+              <form class="inline" method="post" action="<%= join_path(urls.agents, agent.id) %>" onsubmit="return confirm('Delete this agent and all of its events, logs and links?')">
                 <input type="hidden" name="_method" value="delete">
                 <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
                 <button class="link danger" type="submit">Delete</button>

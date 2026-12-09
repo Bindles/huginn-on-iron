@@ -7,8 +7,13 @@
 </section>
 
 <% if @scenarios.empty? %>
-  <p class="empty">No scenarios yet. Group agents to run them together.</p>
+  <section class="empty-state">
+    <h2>No scenarios yet</h2>
+    <p>Group agents to run them together with one action.</p>
+    <a class="button" href="<%= urls.new_scenario %>">Create a scenario</a>
+  </section>
 <% else %>
+  <div class="table-wrap">
   <table class="data-table">
     <thead>
       <tr><th>Name</th><th>Visibility</th><th>Agents</th><th></th></tr>
@@ -28,7 +33,7 @@
           <td class="row-actions">
             <a href="<%= join_path(urls.scenarios, scenario.id) %>">Show</a>
             <a href="/scenarios/<%= scenario.id %>/edit">Edit</a>
-            <form method="post" action="/scenarios/<%= scenario.id %>" class="inline">
+            <form method="post" action="/scenarios/<%= scenario.id %>" class="inline" onsubmit="return confirm('Delete this scenario?')">
               <input type="hidden" name="_method" value="delete">
               <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
               <button class="link-button danger" type="submit">Delete</button>
@@ -38,4 +43,5 @@
       <% end %>
     </tbody>
   </table>
+  </div>
 <% end %>

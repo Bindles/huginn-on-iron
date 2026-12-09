@@ -333,6 +333,8 @@ dedupe.
 ## Security model
 
 - One shared admin account, seeded only when the user table is empty.
+  `HUGINN_ADMIN_EMAIL` and `HUGINN_ADMIN_PASSWORD` set the first-run account;
+  otherwise the demo account is used.
 - Argon2id hashes with an OS random salt.
 - Session and CSRF handling come from iron.
 - No third-party credentials, so there is no secret encryption requirement.

@@ -7,8 +7,13 @@
 </section>
 
 <% if @links.empty? %>
-  <p class="empty">No links yet. Connect two agents so events can propagate.</p>
+  <section class="empty-state">
+    <h2>No links yet</h2>
+    <p>Connect two agents so events can propagate. Each hop runs as a separate job.</p>
+    <a class="button" href="<%= urls.new_link %>">Create a link</a>
+  </section>
 <% else %>
+  <div class="table-wrap">
   <table class="data-table">
     <thead>
       <tr><th>Source</th><th></th><th>Receiver</th><th></th></tr>
@@ -22,7 +27,7 @@
           <td class="row-actions">
             <a href="/links/<%= link.id %>">Show</a>
             <a href="/links/<%= link.id %>/edit">Edit</a>
-            <form method="post" action="/links/<%= link.id %>" class="inline">
+            <form method="post" action="/links/<%= link.id %>" class="inline" onsubmit="return confirm('Delete this link?')">
               <input type="hidden" name="_method" value="delete">
               <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
               <button class="link-button danger" type="submit">Delete</button>
@@ -32,4 +37,5 @@
       <% end %>
     </tbody>
   </table>
+  </div>
 <% end %>

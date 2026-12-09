@@ -1,6 +1,6 @@
 # App, project and contribution map
 
-Last updated: 2026-12-08
+Last updated: 2026-12-09
 
 This is the central tracker for every app, framework project, contribution and
 document in this workspace. Add one row for each new item and link its README,
@@ -19,7 +19,7 @@ architecture notes, operations notes, tests and blog post.
 
 | App or project | Kind | Status | Source | Code | README | Docs | Blog | Last checked |
 |---|---|---|---|---|---|---|---|---|
-| **Huginn on iron** | Agent automation web app | **Complete** — app checks pass; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-08 |
+| **Huginn on iron** | Agent automation web app | **Complete** — app checks pass; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-09 |
 | **API probe** | Framework verification harness | Reference implementation | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | — | 2026-12-08 |
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |

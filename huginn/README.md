@@ -31,6 +31,10 @@ The first run creates:
 The app configures `huginn/storage/` as its storage root. That folder stays
 absent until a storage feature writes a file.
 
+A new install can set `HUGINN_ADMIN_EMAIL` and `HUGINN_ADMIN_PASSWORD` before
+the first start. If they are unset, the demo account above is seeded. The
+values are used only when the user table is empty.
+
 Use another port:
 
 ```sh
@@ -182,6 +186,8 @@ DELETE, so update and delete use the method override field.
 | `PORT` | `3000` | HTTP listen port |
 | `IRON_DATABASE` | `huginn/db/development.json` | Database path or adapter URL |
 | `IRON_ENV` | development | Framework environment |
+| `HUGINN_ADMIN_EMAIL` | `admin@example.com` | First-run admin email |
+| `HUGINN_ADMIN_PASSWORD` | `password` | First-run admin password |
 | `CARGO_TARGET_DIR` | Cargo default | Build output folder |
 
 The database is chosen by `Config::from_env("huginn")`. JSON is the default
@@ -277,6 +283,8 @@ Not in parity, with reasons:
 ## Security notes
 
 - The install seeds one admin account. There is no sign-up page.
+- A new install should set `HUGINN_ADMIN_EMAIL` and `HUGINN_ADMIN_PASSWORD`
+  before the first start. The demo password is public knowledge.
 - Passwords use Argon2id. Session cookies and CSRF tokens come from iron.
 - The agent form accepts arbitrary HTTP URLs. A trusted user can make the
   server fetch internal addresses. Run the app on a trusted network or add an

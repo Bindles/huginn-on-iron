@@ -71,16 +71,39 @@ pub async fn prepare(app: &Application) -> Result<()> {
 
 /// One shared admin account. The workspace is single-user, like Huginn's
 /// default install, so there is no sign-up route.
+///
+/// A new production install can set `HUGINN_ADMIN_EMAIL` and
+/// `HUGINN_ADMIN_PASSWORD` before the first start. Tests keep the fixed demo
+/// credentials so they never depend on the shell environment.
 pub async fn seed(app: &Application) -> Result<()> {
     if models::User::count(app.database()).await? > 0 {
         return Ok(());
     }
+    let (email, password) = if app.config().environment.is_test() {
+        ("admin@example.com".to_string(), "password".to_string())
+    } else {
+        (
+            std::env::var("HUGINN_ADMIN_EMAIL")
+                .ok()
+                .filter(|value| value.contains('@'))
+                .unwrap_or_else(|| "admin@example.com".into()),
+            std::env::var("HUGINN_ADMIN_PASSWORD")
+                .ok()
+                .filter(|value| !value.is_empty())
+                .unwrap_or_else(|| "password".into()),
+        )
+    };
     let mut user = models::User {
-        email: "admin@example.com".into(),
-        password_digest: auth::hash_password("password")?,
+        email,
+        password_digest: auth::hash_password(&password)?,
         admin: true,
         ..models::User::default()
     };
     user.save(app.database()).await?;
+    if !app.config().environment.is_test() {
+        eprintln!(
+            "huginn: seeded the shared admin. Set HUGINN_ADMIN_EMAIL and HUGINN_ADMIN_PASSWORD before the first start to use your own account."
+        );
+    }
     Ok(())
 }

@@ -31,7 +31,7 @@
       <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
       <button class="button" type="submit">Run scenario</button>
     </form>
-    <form method="post" action="/scenarios/<%= @scenario.id %>" class="inline">
+    <form method="post" action="/scenarios/<%= @scenario.id %>" class="inline" onsubmit="return confirm('Delete this scenario?')">
       <input type="hidden" name="_method" value="delete">
       <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
       <button class="button danger" type="submit">Delete scenario</button>

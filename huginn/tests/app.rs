@@ -112,6 +112,16 @@ async fn every_mounted_page_renders_with_a_real_layout() {
         );
         let body = page.body_string();
         assert!(body.contains("Huginn"), "{path} did not use the layout");
+        let empty_marker = match path {
+            "/events" => Some("No events yet"),
+            "/logs" => Some("No log lines yet"),
+            "/links" => Some("No links yet"),
+            "/scenarios" => Some("No scenarios yet"),
+            _ => None,
+        };
+        if let Some(marker) = empty_marker {
+            assert!(body.contains(marker), "{path} has no empty state: {body}");
+        }
     }
 }
 
@@ -168,7 +178,16 @@ async fn an_agent_is_created_and_bad_options_are_a_422() {
         )
         .await;
     assert_eq!(page.status, Status::OK, "{}", page.body_string());
-    assert!(page.body_string().contains("Example"));
+    let body = page.body_string();
+    assert!(body.contains("Example"));
+    assert!(
+        body.contains("Next run:"),
+        "scheduled copy is missing: {body}"
+    );
+    assert!(
+        body.contains("confirm('Delete this agent"),
+        "delete needs a confirmation: {body}"
+    );
 
     let response = post(format!(
         "authenticity_token={csrf}&agent[name]=Bad&agent[schedule]=hourly&agent[keep_events]=25&agent[options]={}",
@@ -277,6 +296,31 @@ async fn every_detail_page_renders_with_rows() {
             page.body_string()
         );
         assert!(!page.body_string().is_empty());
+        if path == format!("/agents/{source_id}") {
+            assert!(
+                page.body_string().contains("confirm('Delete this agent"),
+                "agent delete needs a confirmation"
+            );
+        }
+        if path == format!("/events/{event_id}") {
+            assert!(
+                page.body_string().contains("confirm('Delete this event"),
+                "event delete needs a confirmation"
+            );
+        }
+        if path == format!("/links/{link_id}") {
+            assert!(
+                page.body_string().contains("confirm('Delete this link"),
+                "link delete needs a confirmation"
+            );
+        }
+        if path == format!("/scenarios/{scenario_id}") {
+            assert!(
+                page.body_string().contains("confirm('Delete this scenario"),
+                "scenario delete needs a confirmation"
+            );
+            assert!(page.body_string().contains("Run scenario"));
+        }
         if path == "/events?q=headline" {
             assert!(
                 page.body_string().contains("A headline"),

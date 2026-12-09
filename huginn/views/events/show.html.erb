@@ -10,7 +10,7 @@
 
   <div class="actions">
     <a class="button ghost" href="<%= urls.events %>">All events</a>
-    <form method="post" action="/events/<%= @event.id %>" class="inline">
+    <form method="post" action="/events/<%= @event.id %>" class="inline" onsubmit="return confirm('Delete this event?')">
       <input type="hidden" name="_method" value="delete">
       <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
       <button class="button danger" type="submit">Delete event</button>

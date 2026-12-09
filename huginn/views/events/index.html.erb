@@ -19,8 +19,13 @@
 </form>
 
 <% if @events.empty? %>
-  <p class="empty">No events yet. Events appear when an agent runs and emits something.</p>
+  <section class="empty-state">
+    <h2>No events yet</h2>
+    <p>Events appear when an agent runs and emits something. Start with a Website or RSS agent.</p>
+    <a class="button ghost" href="/agents">Open agents</a>
+  </section>
 <% else %>
+  <div class="table-wrap">
   <table class="data-table">
     <thead>
       <tr><th>Agent</th><th>Payload</th><th>When</th><th></th></tr>
@@ -36,6 +41,7 @@
       <% end %>
     </tbody>
   </table>
+  </div>
 
   <nav class="pager">
     <% if @prev_url %>

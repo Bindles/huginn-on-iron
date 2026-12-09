@@ -74,12 +74,15 @@ directory. Absolute paths avoid that dependency.
 `prepare` runs these steps:
 
 1. Apply migrations. Ten tables are created if missing.
-2. Seed `admin@example.com` with password `password` if no user exists.
+2. Seed one admin if the `users` table is empty. The defaults are
+   `admin@example.com` / `password`; `HUGINN_ADMIN_EMAIL` and
+   `HUGINN_ADMIN_PASSWORD` replace them before the first start.
 3. Install the runtime with the selected database and queue.
 
-The demo account is seeded **only** when the `users` table is empty. It is not
+The account is seeded **only** when the `users` table is empty. It is not
 recreated if you delete the account or change the password outside the app.
-There is no sign-up page and no password reset page.
+There is no sign-up page and no password reset page. Set the two admin
+variables before the first start; they do not change an existing account.
 
 The default files:
 
@@ -102,6 +105,8 @@ committed.
 | `PORT` | `3000` | HTTP port |
 | `IRON_DATABASE` | `huginn/db/development.json` | JSON file or `sqlite:<path>` |
 | `IRON_ENV` | development | Set by iron's config |
+| `HUGINN_ADMIN_EMAIL` | `admin@example.com` | First-run admin email |
+| `HUGINN_ADMIN_PASSWORD` | `password` | First-run admin password |
 | `CARGO_TARGET_DIR` | Cargo default | Build output |
 | `RUST_LOG` | framework default | Framework logging, if used |
 

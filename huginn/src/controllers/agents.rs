@@ -95,8 +95,25 @@ impl Controller for AgentsController {
             .limit(20)
             .all()
             .await?;
+        let schedule_label = agent
+            .schedule_enum()
+            .map(|schedule| schedule.label())
+            .unwrap_or("Invalid schedule");
+        let last_run_label = agent
+            .last_run_at
+            .as_deref()
+            .map(iron::time::time_ago_in_words)
+            .unwrap_or_else(|| "never".into());
+        let next_run_label = agent
+            .next_run_at
+            .as_deref()
+            .map(display_timestamp)
+            .unwrap_or_else(|| "—".into());
         self.ctx.assign_json("agent", &agent)?;
         self.ctx.assign("status", json!(agent.status()));
+        self.ctx.assign("schedule_label", json!(schedule_label));
+        self.ctx.assign("last_run_label", json!(last_run_label));
+        self.ctx.assign("next_run_label", json!(next_run_label));
         self.ctx.assign(
             "options_pretty",
             json!(serde_json::to_string_pretty(&agent.options).unwrap_or_else(|_| "{}".into())),
@@ -265,16 +282,6 @@ impl AgentsController {
         self.ctx.assign("options_json", json!(options));
         self.ctx.assign("errors", errors);
         self.ctx.assign(
-            "kind_options",
-            json!([
-                ["website", "Website — fetch and extract"],
-                ["rss", "RSS/Atom — poll a feed"],
-                ["post", "Post — forward an event"],
-                ["digest", "Digest — batch events"],
-                ["trigger", "Trigger — filter events"]
-            ]),
-        );
-        self.ctx.assign(
             "schedule_options",
             json!([
                 ["never", "Never"],
@@ -375,4 +382,10 @@ impl AgentsController {
         }
         Ok(None)
     }
+}
+
+fn display_timestamp(value: &str) -> String {
+    chrono::DateTime::parse_from_rfc3339(value)
+        .map(|time| time.format("%Y-%m-%d %H:%M UTC").to_string())
+        .unwrap_or_else(|_| value.to_string())
 }

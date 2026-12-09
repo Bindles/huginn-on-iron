@@ -41,7 +41,7 @@ cargo run --manifest-path huginn/Cargo.toml
 Open <http://127.0.0.1:3000> and sign in with `admin@example.com` /
 `password`.
 
-Current verification (2026-12-08):
+Current verification (2026-12-09):
 
 - 34 tests pass.
 - `cargo fmt --check` passes.

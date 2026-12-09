@@ -17,8 +17,13 @@
 </form>
 
 <% if @logs.empty? %>
-  <p class="empty">No log lines yet.</p>
+  <section class="empty-state">
+    <h2>No log lines yet</h2>
+    <p>Successful runs stay quiet. Errors and warnings appear here with the agent name and time.</p>
+    <a class="button ghost" href="/agents">Open agents</a>
+  </section>
 <% else %>
+  <div class="table-wrap">
   <table class="data-table">
     <thead>
       <tr><th>Level</th><th>Agent</th><th>Message</th><th>When</th></tr>
@@ -34,4 +39,5 @@
       <% end %>
     </tbody>
   </table>
+  </div>
 <% end %>

@@ -73,7 +73,8 @@ The unit count includes tests in:
 2. Every mounted page renders with a real layout.
 3. A valid agent is created; bad options return 422 with the five kinds.
 4. Detail pages render with real rows for agents, events, logs, links and
-   scenarios; event search finds a full-payload match.
+   scenarios; event search finds a full-payload match. Empty states and delete
+   confirmations are checked in the same suite.
 
 ### Action test
 
@@ -177,12 +178,14 @@ the UI and the real network path.
 
 ## Last verified
 
-On 2026-12-08:
+On 2026-12-09:
 
 - 34 tests passed.
 - `cargo fmt --check` passed.
 - `cargo clippy --all-targets -- -D warnings` passed.
 - The server started and answered `/sessions/new` with HTTP 200.
 - Sign-in reached `/agents` with HTTP 302 then 200.
+- The app and blog pages were viewed in the browser at desktop and mobile
+  widths. The forms, empty states, filters and agent picker were checked.
 
 The target was `D:/huginn-target` to avoid low space on the system drive.
