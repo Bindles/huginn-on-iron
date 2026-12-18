@@ -205,7 +205,6 @@ fn tokenize_stripped(
                 &mut tokens,
                 TokenKind::String(body),
                 &input[token_start..pos],
-                token_start,
                 pos,
                 had_whitespace,
                 input,
@@ -230,7 +229,6 @@ fn tokenize_stripped(
                 &mut tokens,
                 TokenKind::Identifier(body),
                 &input[token_start..pos],
-                token_start,
                 pos,
                 had_whitespace,
                 input,
@@ -246,7 +244,6 @@ fn tokenize_stripped(
                     &mut tokens,
                     TokenKind::DateTime(datetime),
                     &input[token_start..pos],
-                    token_start,
                     pos,
                     had_whitespace,
                     input,
@@ -263,7 +260,6 @@ fn tokenize_stripped(
                     &mut tokens,
                     kind,
                     &input[token_start..pos],
-                    token_start,
                     pos,
                     had_whitespace,
                     input,
@@ -301,7 +297,6 @@ fn tokenize_stripped(
                     &mut tokens,
                     TokenKind::Member(name),
                     &input[token_start..pos],
-                    token_start,
                     pos,
                     had_whitespace,
                     input,
@@ -330,19 +325,17 @@ fn tokenize_stripped(
                         &mut tokens,
                         TokenKind::Function(name.clone()),
                         &name,
-                        token_start,
                         pos,
                         had_whitespace,
                         input,
                     );
-                    push_synthetic(&mut tokens, TokenKind::LParen, "(", token_start, pos, input);
+                    push_synthetic(&mut tokens, TokenKind::LParen, "(");
                     nesting += 1;
                 }
                 other => push_token(
                     &mut tokens,
                     other,
                     &input[token_start..pos],
-                    token_start,
                     pos,
                     had_whitespace,
                     input,
@@ -404,7 +397,6 @@ fn tokenize_stripped(
             &mut tokens,
             kind,
             &input[token_start..pos],
-            token_start,
             pos,
             had_whitespace,
             input,
@@ -434,12 +426,10 @@ fn next_is_digit(rest: &str) -> bool {
     chars.next().is_some_and(|ch| ch.is_ascii_digit())
 }
 
-#[allow(clippy::too_many_arguments)]
 fn push_token(
     tokens: &mut Vec<Token>,
     kind: TokenKind,
     raw: &str,
-    span_start: usize,
     end: usize,
     space_before: bool,
     input: &str,
@@ -449,7 +439,6 @@ fn push_token(
         .next()
         .map(char::is_whitespace)
         .unwrap_or(true);
-    let _ = span_start;
     tokens.push(Token {
         kind,
         raw: raw.to_string(),
@@ -458,17 +447,10 @@ fn push_token(
     });
 }
 
-fn push_synthetic(
-    tokens: &mut Vec<Token>,
-    kind: TokenKind,
-    raw: &str,
-    _start: usize,
-    _end: usize,
-    _input: &str,
-) {
-    let _ = tokens
-        .last_mut()
-        .map(|previous| previous.space_after = false);
+fn push_synthetic(tokens: &mut Vec<Token>, kind: TokenKind, raw: &str) {
+    if let Some(previous) = tokens.last_mut() {
+        previous.space_after = false;
+    }
     tokens.push(Token {
         kind,
         raw: raw.to_string(),

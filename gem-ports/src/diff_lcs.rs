@@ -182,7 +182,6 @@ pub enum PatchError {
     PatchsetTooComplex,
     CannotDetermineDirection,
     CannotNormalise(String),
-    OutOfBounds { position: usize, length: usize },
 }
 
 impl fmt::Display for PatchError {
@@ -195,9 +194,6 @@ impl fmt::Display for PatchError {
                 "The provided patchset does not appear to apply to the provided enumerable as either source or destination value.",
             ),
             PatchError::CannotNormalise(message) => write!(f, "{message}"),
-            PatchError::OutOfBounds { position, length } => {
-                write!(f, "patch position {position} is outside sequence length {length}")
-            }
         }
     }
 }
@@ -1117,6 +1113,21 @@ fn intuit_context_direction<T: Clone + PartialEq>(
     choose_direction(left_match, left_miss, right_match, right_miss)
 }
 
+fn advance_patch<T: Clone>(
+    res: &mut Vec<T>,
+    src: &[T],
+    a_i: &mut usize,
+    b_j: &mut usize,
+    steps: usize,
+) {
+    if *a_i < src.len() {
+        let end = (*a_i).saturating_add(steps).min(src.len());
+        res.extend_from_slice(&src[*a_i..end]);
+    }
+    *a_i = (*a_i).saturating_add(steps);
+    *b_j = (*b_j).saturating_add(steps);
+}
+
 fn apply_simple<T: Clone + PartialEq>(
     src: &[T],
     changes: &[SimpleChange<T>],
@@ -1129,24 +1140,18 @@ fn apply_simple<T: Clone + PartialEq>(
         let action = mapped_action(change.action, direction)?;
         match action {
             '-' => {
-                while a_i < change.position {
-                    if let Some(item) = src.get(a_i) {
-                        res.push(item.clone());
-                    }
-                    a_i += 1;
-                    b_j += 1;
+                if a_i < change.position {
+                    let steps = change.position - a_i;
+                    advance_patch(&mut res, src, &mut a_i, &mut b_j, steps);
                 }
-                a_i += 1;
+                a_i = a_i.saturating_add(1);
             }
             '+' => {
-                while b_j < change.position {
-                    if let Some(item) = src.get(a_i) {
-                        res.push(item.clone());
-                    }
-                    a_i += 1;
-                    b_j += 1;
+                if b_j < change.position {
+                    let steps = change.position - b_j;
+                    advance_patch(&mut res, src, &mut a_i, &mut b_j, steps);
                 }
-                b_j += 1;
+                b_j = b_j.saturating_add(1);
                 res.push(change.element.clone());
             }
             '=' => {}
@@ -1185,47 +1190,38 @@ fn apply_context<T: Clone + PartialEq>(
         match action {
             '-' => {
                 let op = op.ok_or(PatchError::InvalidPosition)?;
-                while a_i < op {
-                    if let Some(item) = src.get(a_i) {
-                        res.push(item.clone());
-                    }
-                    a_i += 1;
-                    b_j += 1;
+                if a_i < op {
+                    let steps = op - a_i;
+                    advance_patch(&mut res, src, &mut a_i, &mut b_j, steps);
                 }
-                a_i += 1;
+                a_i = a_i.saturating_add(1);
             }
             '+' => {
                 let np = np.ok_or(PatchError::InvalidPosition)?;
-                while b_j < np {
-                    if let Some(item) = src.get(a_i) {
-                        res.push(item.clone());
-                    }
-                    a_i += 1;
-                    b_j += 1;
+                if b_j < np {
+                    let steps = np - b_j;
+                    advance_patch(&mut res, src, &mut a_i, &mut b_j, steps);
                 }
                 if let Some(element) = element.cloned() {
                     res.push(element);
                 }
-                b_j += 1;
+                b_j = b_j.saturating_add(1);
             }
             '=' => {
                 if let Some(element) = element.cloned() {
                     res.push(element);
                 }
-                a_i += 1;
-                b_j += 1;
+                a_i = a_i.saturating_add(1);
+                b_j = b_j.saturating_add(1);
             }
             '!' => {
                 let op = op.ok_or(PatchError::InvalidPosition)?;
-                while a_i < op {
-                    if let Some(item) = src.get(a_i) {
-                        res.push(item.clone());
-                    }
-                    a_i += 1;
-                    b_j += 1;
+                if a_i < op {
+                    let steps = op - a_i;
+                    advance_patch(&mut res, src, &mut a_i, &mut b_j, steps);
                 }
-                a_i += 1;
-                b_j += 1;
+                a_i = a_i.saturating_add(1);
+                b_j = b_j.saturating_add(1);
                 if let Some(element) = element.cloned() {
                     res.push(element);
                 }

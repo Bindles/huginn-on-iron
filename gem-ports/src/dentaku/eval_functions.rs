@@ -4,7 +4,6 @@ use super::eval::{logical_value, EvalContext};
 use super::functions::{
     decimal_round, erf_approx, erfc_approx, factorial_gamma, log_gamma, RoundMode,
 };
-use super::lexer::TokenKind;
 use super::parser::Expr;
 use super::types::{
     ensure_finite, ensure_numeric, type_error, value_eq, DentakuError, DurationValue, Value,
@@ -579,13 +578,5 @@ fn eval_math(name: &str, values: &[Value]) -> Result<Value, DentakuError> {
             ]))
         }
         _ => Err(DentakuError::UnknownFunction(name.to_string())),
-    }
-}
-
-#[allow(dead_code)]
-fn token_duration_name(kind: &TokenKind) -> Option<String> {
-    match kind {
-        TokenKind::Identifier(name) => Some(name.clone()),
-        _ => None,
     }
 }

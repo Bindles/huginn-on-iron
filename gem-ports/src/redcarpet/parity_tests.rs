@@ -575,6 +575,29 @@ fn stripdown_renderer_cases() {
         "H\nbold em link (http://x.com) img y.png\na\nb\n"
     );
     assert_eq!(strip_markdown("```\ncode\n```", &ext), "\ncode\n\n");
+    let fenced = Extensions::default().with_fenced_code_blocks();
+    assert_eq!(
+        strip_markdown("```\n[x]: http://x\n```", &fenced),
+        "[x]: http://x\n"
+    );
+    assert_eq!(
+        strip_markdown("```\ncode\n``` trailing\n[x]: http://x\n", &fenced),
+        "code\n``` trailing\n[x]: http://x\n"
+    );
+    assert_eq!(strip_markdown("para\n- item", &ext), "para\n- item\n");
+    assert_eq!(
+        strip_markdown("para\n- item", &Extensions::default().with_lax_spacing()),
+        "para\nitem\n"
+    );
+    assert_eq!(strip_markdown("a\n    b", &ext), "a\n    b\n");
+    assert_eq!(
+        strip_markdown("para\n```\ncode\n```", &fenced),
+        "para\n\ncode\n\n"
+    );
+    assert_eq!(
+        strip_markdown("para\n```\ncode\n```", &fenced.with_lax_spacing()),
+        "para\ncode\n"
+    );
     assert_eq!(strip_markdown("> quote\n\nline", &ext), "quote\nline\n");
     assert_eq!(
         strip_markdown("Text with <b>html</b>", &ext),
@@ -583,12 +606,21 @@ fn stripdown_renderer_cases() {
 }
 
 #[test]
-fn bom_and_wildcard_emphasis_match_redcarpet() {
+fn bom_wildcard_emphasis_and_escaped_unicode_match_redcarpet() {
     assert_eq!(rc("\u{feff}# Title\n"), "<h1>Title</h1>\n");
     assert_eq!(rc("./x/**/*.json"), "<p>./x/*<em>/</em>.json</p>\n");
     assert_eq!(rc("**/*.json"), "<p>*<em>/</em>.json</p>\n");
     assert_eq!(rc("a**b"), "<p>a**b</p>\n");
     assert_eq!(rc("a**b**c"), "<p>a<strong>b</strong>c</p>\n");
+    assert_eq!(rc("*\\é*"), "<p><em>\\é</em></p>\n");
+    assert_eq!(
+        with(
+            "~~\\é~~",
+            Extensions::default().with_strikethrough(),
+            html()
+        ),
+        "<p><del>\\é</del></p>\n"
+    );
 }
 
 #[test]

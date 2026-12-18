@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use super::inline::{
-    find_delimiter, find_label_end, find_ticks_end, normalize_ref, parse_paren_target,
-    render_inline,
+    advance_escaped, find_delimiter, find_label_end, find_ticks_end, normalize_ref,
+    parse_paren_target, render_inline,
 };
 use super::options::{Extensions, RenderOptions};
 
@@ -322,23 +322,6 @@ fn expand_tabs(input: &str) -> String {
     out
 }
 
-fn normalize_label(label: &str) -> String {
-    let mut out = String::new();
-    let mut was_space = true;
-    for ch in label.trim().chars() {
-        if ch.is_whitespace() {
-            if !was_space {
-                out.push(' ');
-            }
-            was_space = true;
-        } else {
-            out.extend(ch.to_lowercase());
-            was_space = false;
-        }
-    }
-    out
-}
-
 fn leading_columns(line: &str) -> usize {
     let mut cols = 0;
     for ch in line.chars() {
@@ -460,7 +443,7 @@ fn parse_ref_def(line: &str) -> Option<(String, RefDef)> {
             None
         }
     };
-    Some((normalize_label(label), RefDef { url, title }))
+    Some((normalize_ref(label), RefDef { url, title }))
 }
 
 fn parse_footnote_def(
@@ -530,31 +513,11 @@ fn extract_definitions(doc: &mut Document, raw_lines: Vec<String>) -> Vec<String
     while i < lines.len() {
         let line = lines[i].clone();
         let trimmed = trim_indent(&line, 3);
-        if leading_columns(&line) <= 3 && doc.ext.fenced_code_blocks {
-            if let Some(marker) = trimmed.chars().next().filter(|c| *c == '`' || *c == '~') {
-                let count = trimmed.chars().take_while(|c| *c == marker).count();
-                if count >= 3 {
-                    match fence {
-                        None => {
-                            fence = Some((marker, count));
-                            i += 1;
-                            continue;
-                        }
-                        Some((open_marker, open_count))
-                            if marker == open_marker
-                                && count >= open_count
-                                && trimmed[count..].trim().is_empty() =>
-                        {
-                            fence = None;
-                            i += 1;
-                            continue;
-                        }
-                        _ => {}
-                    }
-                }
-            }
+        if doc.ext.fenced_code_blocks && fence_line(&mut fence, &line) != FenceLine::Outside {
+            i += 1;
+            continue;
         }
-        if fence.is_some() || leading_columns(&line) >= 4 {
+        if leading_columns(&line) >= 4 {
             i += 1;
             continue;
         }
@@ -595,6 +558,39 @@ fn fence_start(line: &str) -> Option<(char, usize, String)> {
         return None;
     }
     Some((marker, count, info.to_string()))
+}
+
+fn is_closing_fence(line: &str, open_marker: char, open_count: usize) -> bool {
+    fence_start(line).is_some_and(|(marker, count, info)| {
+        marker == open_marker && count >= open_count && info.is_empty()
+    })
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FenceLine {
+    Outside,
+    Delimiter,
+    Content,
+}
+
+fn fence_line(fence: &mut Option<(char, usize)>, line: &str) -> FenceLine {
+    match *fence {
+        None => match fence_start(line) {
+            Some((marker, count, _)) => {
+                *fence = Some((marker, count));
+                FenceLine::Delimiter
+            }
+            None => FenceLine::Outside,
+        },
+        Some((open_marker, open_count)) => {
+            if is_closing_fence(line, open_marker, open_count) {
+                *fence = None;
+                FenceLine::Delimiter
+            } else {
+                FenceLine::Content
+            }
+        }
+    }
 }
 
 fn atx_heading(line: &str, ext: Extensions) -> Option<(usize, String)> {
@@ -1254,13 +1250,9 @@ fn parse_blocks_ctx(
                     i += 1;
                     let mut code = Vec::new();
                     while i < lines.len() {
-                        let trimmed = trim_indent(&lines[i], 3);
-                        if leading_columns(&lines[i]) <= 3 {
-                            let close_count = trimmed.chars().take_while(|c| *c == marker).count();
-                            if close_count >= count && trimmed[close_count..].trim().is_empty() {
-                                i += 1;
-                                break;
-                            }
+                        if is_closing_fence(&lines[i], marker, count) {
+                            i += 1;
+                            break;
                         }
                         code.push(lines[i].clone());
                         i += 1;
@@ -1526,26 +1518,11 @@ fn collect_headings(doc: &mut Document, lines: &[String], out: &mut Vec<Heading>
     let mut fence: Option<(char, usize)> = None;
     while i < lines.len() {
         let line = &lines[i];
-        if doc.ext.fenced_code_blocks {
-            if let Some((marker, count, _)) = fence_start(line) {
-                match fence {
-                    None => {
-                        fence = Some((marker, count));
-                        i += 1;
-                        continue;
-                    }
-                    Some((open_marker, open_count))
-                        if marker == open_marker && count >= open_count =>
-                    {
-                        fence = None;
-                        i += 1;
-                        continue;
-                    }
-                    _ => {}
-                }
-            }
+        if doc.ext.fenced_code_blocks && fence_line(&mut fence, line) != FenceLine::Outside {
+            i += 1;
+            continue;
         }
-        if fence.is_some() || leading_columns(line) >= 4 {
+        if leading_columns(line) >= 4 {
             i += 1;
             continue;
         }
@@ -1648,10 +1625,7 @@ fn find_strip_close(after: &str, delimiter: &str) -> Option<usize> {
     let mut i = 0usize;
     while i < after.len() {
         if after[i..].starts_with('\\') {
-            i += 1;
-            if i < after.len() {
-                i += after[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(0);
-            }
+            i = advance_escaped(after, i);
             continue;
         }
         if i > 0 && after[i..].starts_with(delimiter) {
@@ -1879,11 +1853,10 @@ fn strip_inline(
 
 fn is_strip_block_start(line: &str, ext: Extensions) -> bool {
     atx_heading(line, ext).is_some()
-        || list_marker(line).is_some()
         || blockquote_content(line).is_some()
         || is_hrule(line)
-        || (!ext.disable_indented_code_blocks && leading_columns(line) >= 4)
-        || (ext.fenced_code_blocks && fence_start(line).is_some())
+        || (ext.lax_spacing && list_marker(line).is_some())
+        || (ext.lax_spacing && ext.fenced_code_blocks && fence_start(line).is_some())
 }
 
 /// StripDown-style renderer: removes Markdown formatting while keeping text,
@@ -1893,14 +1866,22 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
     let normalized = normalized.strip_prefix('\u{feff}').unwrap_or(&normalized);
     let expanded = expand_tabs(normalized);
     let ext = *extensions;
-    let raw_lines: Vec<&str> = expanded.split('\n').collect();
+    let body = expanded.strip_suffix('\n').unwrap_or(&expanded);
+    let raw_lines: Vec<&str> = body.split('\n').collect();
     let mut refs: HashMap<String, RefDef> = HashMap::new();
     let mut lines: Vec<&str> = Vec::with_capacity(raw_lines.len());
-    for line in raw_lines {
-        if let Some((label, def)) = parse_ref_def(line) {
-            refs.insert(label, def);
-            lines.push("");
-        } else {
+    {
+        let mut fence: Option<(char, usize)> = None;
+        for line in raw_lines {
+            let in_fence =
+                ext.fenced_code_blocks && fence_line(&mut fence, line) != FenceLine::Outside;
+            if !in_fence {
+                if let Some((label, def)) = parse_ref_def(line) {
+                    refs.insert(label, def);
+                    lines.push("");
+                    continue;
+                }
+            }
             lines.push(line);
         }
     }
@@ -1910,24 +1891,9 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
     let mut list_indent: Option<usize> = None;
     while i < lines.len() {
         let line = lines[i];
-        if ext.fenced_code_blocks {
-            if let Some((marker, count, _)) = fence_start(line) {
-                match fence {
-                    None => {
-                        fence = Some((marker, count));
-                        i += 1;
-                        continue;
-                    }
-                    Some((open_marker, open_count))
-                        if marker == open_marker && count >= open_count =>
-                    {
-                        fence = None;
-                        i += 1;
-                        continue;
-                    }
-                    _ => {}
-                }
-            }
+        if ext.fenced_code_blocks && fence_line(&mut fence, line) == FenceLine::Delimiter {
+            i += 1;
+            continue;
         }
         if fence.is_some() {
             out_lines.push(line.to_string());

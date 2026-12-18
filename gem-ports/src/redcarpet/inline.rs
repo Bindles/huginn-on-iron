@@ -323,7 +323,7 @@ fn try_link(doc: &mut Document, rest: &str, depth: usize, image: bool) -> Option
     Some(LinkResult { output, consumed })
 }
 
-fn try_angle(doc: &mut Document, rest: &str, depth: usize) -> Option<(String, usize)> {
+fn try_angle(doc: &mut Document, rest: &str) -> Option<(String, usize)> {
     let bytes = rest.as_bytes();
     let mut i = 1usize;
     while i < bytes.len() {
@@ -341,7 +341,6 @@ fn try_angle(doc: &mut Document, rest: &str, depth: usize) -> Option<(String, us
     let inside = &rest[1..i];
     let consumed = i + 1;
     let lower = inside.to_ascii_lowercase();
-    let scheme_end = lower.find(':');
     let is_url = lower.starts_with("http://")
         || lower.starts_with("https://")
         || lower.starts_with("ftp://")
@@ -372,7 +371,6 @@ fn try_angle(doc: &mut Document, rest: &str, depth: usize) -> Option<(String, us
         let output = doc.anchor(&href, None, &escape_text(inside), None);
         return Some((output, consumed));
     }
-    let _ = scheme_end;
     if inside.starts_with('!')
         || inside.starts_with('?')
         || inside.starts_with('/')
@@ -381,7 +379,6 @@ fn try_angle(doc: &mut Document, rest: &str, depth: usize) -> Option<(String, us
         let output = doc.raw_html(&rest[..consumed]);
         return Some((output, consumed));
     }
-    let _ = depth;
     None
 }
 
@@ -439,12 +436,7 @@ fn scan_url_token(input: &str) -> usize {
     i
 }
 
-fn try_autolink(
-    doc: &mut Document,
-    rest: &str,
-    depth: usize,
-    prev: Option<char>,
-) -> Option<(String, usize)> {
+fn try_autolink(doc: &mut Document, rest: &str, prev: Option<char>) -> Option<(String, usize)> {
     let lower = rest.to_ascii_lowercase();
     let scheme_len = if lower.starts_with("https://") {
         Some(8)
@@ -510,7 +502,6 @@ fn try_autolink(
                 if valid_local && valid_domain {
                     let href = format!("mailto:{trimmed}");
                     let output = doc.anchor(&href, None, &escape_text(trimmed), Some("email"));
-                    let _ = depth;
                     return Some((output, trimmed.len()));
                 }
             }
@@ -519,13 +510,25 @@ fn try_autolink(
     None
 }
 
+pub(super) fn advance_escaped(input: &str, index: usize) -> usize {
+    let mut next = index + 1;
+    if next < input.len() {
+        next += input[next..]
+            .chars()
+            .next()
+            .map(|c| c.len_utf8())
+            .unwrap_or(0);
+    }
+    next
+}
+
 pub(super) fn find_delimiter(after: &str, delim: &str, underscore_no_intra: bool) -> Option<usize> {
     let bytes = after.as_bytes();
     let mut i = 0usize;
     let needle = delim.as_bytes();
     while i + needle.len() <= bytes.len() {
         if bytes[i] == b'\\' {
-            i += 2;
+            i = advance_escaped(after, i);
             continue;
         }
         if bytes[i] == b'`' {
@@ -570,7 +573,7 @@ fn find_simple_close(after: &str, delimiter: &str) -> Option<usize> {
     let mut i = 0;
     while i < after.len() {
         if after[i..].starts_with('\\') {
-            i += 2.min(after.len() - i);
+            i = advance_escaped(after, i);
             continue;
         }
         if after[i..].starts_with(delimiter) && i > 0 {
@@ -664,8 +667,7 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
                 if doc.ext.footnotes && rest.starts_with("[^") {
                     if let Some(close) = rest[2..].find(']') {
                         let id = &rest[2..2 + close];
-                        if let Some(definition) = doc.foot_defs.get(id).cloned() {
-                            let _ = definition;
+                        if doc.foot_defs.contains_key(id) {
                             let number = if let Some(n) = doc.foot_numbers.get(id) {
                                 *n
                             } else {
@@ -691,7 +693,7 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
                 }
             }
             '<' => {
-                if let Some((rendered, consumed)) = try_angle(doc, rest, depth) {
+                if let Some((rendered, consumed)) = try_angle(doc, rest) {
                     out.push_str(&rendered);
                     i += consumed;
                 } else {
@@ -872,7 +874,7 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
             }
             _ => {
                 if doc.ext.autolink {
-                    if let Some((rendered, consumed)) = try_autolink(doc, rest, depth, prev) {
+                    if let Some((rendered, consumed)) = try_autolink(doc, rest, prev) {
                         out.push_str(&rendered);
                         i += consumed;
                         continue;

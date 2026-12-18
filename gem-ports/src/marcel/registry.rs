@@ -386,7 +386,7 @@ pub(crate) fn path_extension(path: &str) -> Option<&str> {
         p += 1;
     }
     let dot = ext_start?;
-    if dot == 0 || dot + 1 == p {
+    if dot + 1 == p {
         return None;
     }
     Some(&path[basename_start + dot + 1..basename_start + p])

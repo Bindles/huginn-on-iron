@@ -116,14 +116,16 @@ For untrusted text, use `rinku::auto_link_plain` or
 - `diff_lcs::diff` allocates an `(n + 1) x (m + 1)` LCS table. Very large
   sequences need a lot of memory; use it on lines or modest lists. Patch
   conflicts are returned explicitly rather than partially applied.
-- `dentaku` evaluates expressions with caller-supplied limits on expression
-  size. Non-finite arithmetic results return an error. Bulk solving reports
-  cyclic or failed formulas explicitly (or as `Value::Undefined` in lenient
-  mode). Date/time values are normalized to UTC, and durations are typed
-  values; Ruby's local-timezone output, Rational display and random object-id
-  inspect strings are not reproduced. Rack request path/URI validation is the
-  caller's job when building `DetailedRequest`; the temporary differential
-  harness adds an adapter for some such edge cases.
+- `dentaku` does not enforce expression or input size limits; callers must
+  apply limits to untrusted formulas. Basic arithmetic can overflow to
+  non-finite floats, while some built-in functions reject non-finite results
+  with a type error. Bulk solving reports cyclic or failed formulas explicitly
+  (or as `Value::Undefined` in lenient mode). Date/time values are normalized
+  to UTC, and durations are typed values; Ruby's local-timezone output,
+  Rational display and random object-id inspect strings are not reproduced.
+  Rack request path/URI validation is the caller's job when building
+  `DetailedRequest`; the temporary differential harness adds an adapter for
+  some such edge cases.
 - `marcel` magic/XML/ZIP scans use bounded reads for deeply nested or large
   ZIP/XML content, so crafted files may fall back to a less specific type
   instead of unbounded scanning.

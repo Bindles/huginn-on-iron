@@ -114,9 +114,10 @@ type/argument, division by zero and cyclic dependencies.
 
 `Parser` mirrors the upstream all-or-nothing parser: it strips ASCII
 whitespace, splits comma entries, validates locale shapes, normalizes region
-case, parses qualities with Ruby `to_f` prefix rules, ignores wildcards and
-orders by quality descending. Equal-quality groups follow Ruby's sort tie
-rotation. Matching supports exact intersection, primary-language compatibility
+case, parses qualities with Ruby `to_f` prefix rules, drops only an exact `*`
+wildcard and orders by quality descending. Equal-quality groups follow the
+recorded Windows UCRT `qsort` tie order. Matching supports exact intersection,
+primary-language compatibility
 and region-preferring selection with locale sanitization. `Env` and
 `call_middleware` model the Rack hook; `set_locale` and `auto_locale` model the
 AutoLocale concern.

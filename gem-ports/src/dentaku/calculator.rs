@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::eval::{evaluate_ast, standardize, EvalContext};
 use super::functions::{builtin_info, CustomFunction, FunctionCallback};
-use super::lexer::{tokenize, Token, TokenKind, TokenizeOptions};
-use super::parser::{parse_tokens, Ast, BinaryOp, Expr, UnaryOp};
+use super::lexer::{tokenize, Token, TokenizeOptions};
+use super::parser::{parse_tokens, Ast, BinaryOp, Expr};
 use super::types::{lowercase_ruby, DentakuError, FunctionType, Value};
 
 #[derive(Debug, Clone)]
@@ -929,22 +929,4 @@ impl Ast {
 /// Assert that built-in function names are known (used by tests/docs).
 pub fn is_builtin_function(name: &str) -> bool {
     builtin_info(name).is_some()
-}
-
-/// Parse a token into a duration unit name when applicable.
-#[allow(dead_code)]
-fn token_identifier_name(kind: &TokenKind) -> Option<String> {
-    match kind {
-        TokenKind::Identifier(name) => Some(name.clone()),
-        _ => None,
-    }
-}
-
-#[allow(dead_code)]
-fn unary_symbol(op: UnaryOp) -> &'static str {
-    match op {
-        UnaryOp::Negate => "-",
-        UnaryOp::Not => "NOT",
-        UnaryOp::Percentage => "%",
-    }
 }

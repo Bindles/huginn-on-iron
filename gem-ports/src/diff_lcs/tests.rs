@@ -488,7 +488,7 @@ fn sdiff_patches_round_trip() {
 }
 
 #[test]
-fn patch_errors_are_typed() {
+fn patch_errors_and_large_positions_are_handled() {
     let bad = ContextChange {
         action: '?',
         old_position: Some(0),
@@ -520,6 +520,17 @@ fn patch_errors_are_typed() {
             &["a"],
             &[Change::Delete {
                 old_index: 5,
+                value: "z"
+            }],
+            None
+        ),
+        Ok(vec!["a", "z"])
+    );
+    assert_eq!(
+        patch(
+            &["a"],
+            &[Change::Delete {
+                old_index: usize::MAX,
                 value: "z"
             }],
             None

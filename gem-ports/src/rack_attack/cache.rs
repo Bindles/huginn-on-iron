@@ -15,8 +15,7 @@ pub trait CacheStore {
 
     /// Delete all keys that start with `prefix`. Stores that cannot enumerate
     /// keys keep this default and let [`Cache::reset`] report the incompatibility.
-    fn delete_matched(&mut self, prefix: &str) -> Result<(), AttackError> {
-        let _ = prefix;
+    fn delete_matched(&mut self, _prefix: &str) -> Result<(), AttackError> {
         Err(AttackError::IncompatibleStore(
             "configured store does not support delete_matched".to_string(),
         ))

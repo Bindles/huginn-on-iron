@@ -271,12 +271,12 @@ fn ruby_to_f(text: &str) -> f64 {
     token.parse::<f64>().unwrap_or(0.0)
 }
 
-type HeaderEntry = (usize, Option<String>, f64);
+type HeaderEntry = (Option<String>, f64);
 
 fn compare_quality(left: &HeaderEntry, right: &HeaderEntry) -> i32 {
     // Ruby's block is `|(_, left), (_, right)| right <=> left`, so a positive
     // result means the first argument belongs after the second.
-    match right.2.partial_cmp(&left.2).unwrap_or(Ordering::Equal) {
+    match right.1.partial_cmp(&left.1).unwrap_or(Ordering::Equal) {
         Ordering::Less => -1,
         Ordering::Equal => 0,
         Ordering::Greater => 1,
@@ -423,9 +423,9 @@ fn parse_header(header: Option<&str>) -> Vec<String> {
         .filter(|ch| !ch.is_ascii_whitespace())
         .collect();
     let chunks = ruby_split(&compact, ",");
-    let mut entries: Vec<(usize, Option<String>, f64)> = Vec::with_capacity(chunks.len());
+    let mut entries: Vec<HeaderEntry> = Vec::with_capacity(chunks.len());
 
-    for (index, chunk) in chunks.into_iter().enumerate() {
+    for chunk in chunks {
         let parts = ruby_split(chunk, ";q=");
         let locale = parts.first().copied().unwrap_or("");
         if !valid_upstream_locale(locale) {
@@ -443,11 +443,11 @@ fn parse_header(header: Option<&str>) -> Vec<String> {
             Some(raw) => ruby_to_f(raw),
             None => 1.0,
         };
-        entries.push((index, tag, quality));
+        entries.push((tag, quality));
     }
 
     sort_header_entries(&mut entries);
-    entries.into_iter().filter_map(|(_, tag, _)| tag).collect()
+    entries.into_iter().filter_map(|(tag, _)| tag).collect()
 }
 
 fn sanitize_locale(available: &str) -> String {

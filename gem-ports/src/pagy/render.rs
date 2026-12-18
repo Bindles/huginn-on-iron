@@ -144,7 +144,6 @@ fn anchor(href: &str, text: &str, rel: Option<&str>) -> String {
 
 fn series_nav_html(
     page: usize,
-    last: Option<usize>,
     previous: Option<usize>,
     next: Option<usize>,
     slots: &[PageSlot],
@@ -178,7 +177,6 @@ fn series_nav_html(
         Some(next) => anchor(&compose(next), "&gt;", Some("next")),
         None => next_disabled(),
     });
-    let _ = last;
     html
 }
 
@@ -226,14 +224,9 @@ impl Offset {
 
     pub fn series_nav(&self, opts: &UrlOptions) -> String {
         let slots = self.series_from_options();
-        let html = series_nav_html(
-            self.page,
-            Some(self.last),
-            self.previous,
-            self.next,
-            &slots,
-            |page| self.compose_page_url(Some(page), opts),
-        );
+        let html = series_nav_html(self.page, self.previous, self.next, &slots, |page| {
+            self.compose_page_url(Some(page), opts)
+        });
         let label = if self.last == 1 { "Page" } else { "Pages" };
         format!("<nav class=\"pagy series-nav\" aria-label=\"{label}\">{html}</nav>")
     }
@@ -311,7 +304,6 @@ impl Countish {
         let slots = self.offset.series_from_options();
         let html = series_nav_html(
             self.offset.page,
-            Some(self.offset.last),
             self.offset.previous,
             self.offset.next,
             &slots,
