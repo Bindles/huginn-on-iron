@@ -64,7 +64,11 @@ pub async fn prepare(app: &Application) -> Result<()> {
     let queue = if app.config().environment.is_test() {
         jobs::memory_queue()
     } else {
-        jobs::file_queue(root().join("db/queue.json"))?
+        let queue_path = std::env::var_os("HUGINN_QUEUE_PATH")
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| root().join("db/queue.json"));
+        jobs::file_queue(queue_path)?
     };
     runtime::install(app.database().clone(), queue)
 }

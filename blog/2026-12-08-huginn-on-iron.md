@@ -75,11 +75,12 @@ writes a warning log. This prevents a cycle from running forever.
 
 ## What was checked
 
-- 35 tests pass:
+- 36 tests pass:
   - 24 unit tests
   - 1 action test
   - 4 app tests
   - 6 pipeline tests
+  - 1 multi-process test (two real app processes on SQLite and a shared locked queue)
 - `cargo fmt --check` passes.
 - `cargo clippy --all-targets -- -D warnings` passes.
 - The server starts and answers HTTP.
@@ -104,10 +105,19 @@ A second pass on 2026-12-09 fixed the browser UI and first-run setup:
 - Checked custom credentials on a clean database, rejected the demo login
   there, and confirmed that a partial pair exits with an error.
 
+## Update: two-process run
+
+A third pass on 2026-12-18 added an OS file lock around the queue file and a
+real two-process test. The test starts two `huginn` processes on one SQLite
+database and one shared queue, with four due agents and six pre-queued jobs.
+Both processes serve HTTP; exactly 10 runs, 10 events and 10 HTTP requests are
+recorded, with no leftover claim.
+
 ## Limits
 
-- No two-process live run was performed. The unique claim index is tested, but
-  the cross-process end-to-end claim is not.
+- A multi-process deployment needs SQLite. `iron`'s JSON database adapter keeps
+  state in memory and is single-process only. The queue file is locked across
+  processes and only one job runs at a time across them.
 - A late failure after an event is stored can still duplicate a retry. The
   claim lease and token check reduce the risk; full delivery idempotency needs
   another pass.

@@ -14,8 +14,9 @@ troubleshooting.
 - Network access only if an agent fetches a remote URL. The app itself builds
   offline after dependencies are cached.
 
-The app is a single process. It serves HTTP, runs the scheduler and performs
-queued jobs.
+The app serves HTTP, runs the scheduler and performs queued jobs. It can run as
+one process, or as several processes against one SQLite database and one shared
+queue file. The default JSON database is single-process only.
 
 ## Build and run
 
@@ -107,12 +108,14 @@ committed.
 | `IRON_ENV` | development | Set by iron's config |
 | `HUGINN_ADMIN_EMAIL` | `admin@example.com` | First-run admin email |
 | `HUGINN_ADMIN_PASSWORD` | `password` | First-run admin password |
+| `HUGINN_QUEUE_PATH` | `huginn/db/queue.json` | Shared job queue file |
 | `CARGO_TARGET_DIR` | Cargo default | Build output |
 | `RUST_LOG` | framework default | Framework logging, if used |
 
 The app calls `Config::from_env("huginn")`. An explicit `IRON_DATABASE` wins
-over the default JSON path. The tests use an in-memory database and a memory
-queue; environment values do not affect them.
+over the default JSON path. Unit and pipeline tests use an in-memory database
+and queue. The multi-process test uses a temporary SQLite database and queue
+file, so workspace environment values and data are not affected.
 
 ### SQLite
 
@@ -125,6 +128,30 @@ The SQLite adapter must be enabled in the iron build used by this workspace. Do
 not switch from JSON to SQLite and expect the data to move. Choose one database
 before you create data, or export and re-import it yourself.
 
+### Multi-process deployment
+
+Use SQLite and one shared queue when two or more app processes serve the same
+data directory. Give each process its own port:
+
+```sh
+IRON_DATABASE=sqlite:huginn/db/development.sqlite3 \
+HUGINN_QUEUE_PATH=huginn/db/queue.json PORT=3005 \
+  D:/huginn-target/debug/huginn.exe &
+IRON_DATABASE=sqlite:huginn/db/development.sqlite3 \
+HUGINN_QUEUE_PATH=huginn/db/queue.json PORT=3006 \
+  D:/huginn-target/debug/huginn.exe &
+```
+
+Each process serves HTTP and runs the scheduler and queue worker. The unique
+`agent_claims` index prevents a double scheduled claim. The queue uses an OS
+lock on `<HUGINN_QUEUE_PATH>.lock`, so only one process opens and changes the
+queue file at a time. Jobs that enqueue follow-up work reuse the active adapter;
+other processes wait for the lock.
+
+For a fresh database, start one process first so migrations and the first admin
+seed complete, then start the extra processes. Stop every process before a
+backup, restore or reset.
+
 ### Port in use
 
 If the port is busy, start on another port:
@@ -133,9 +160,9 @@ If the port is busy, start on another port:
 PORT=3005 cargo run --manifest-path huginn/Cargo.toml
 ```
 
-Check the log line for the actual listen address. Do not start two copies on the
-same data files and queue. The claim design protects agent runs, but two file
-adapters writing the same queue file are not a supported deployment.
+Check the log line for the actual listen address. A second process may share
+the same SQLite database and queue, but each process needs its own port. Do not
+share the JSON database between processes; it keeps state in memory.
 
 ## Daily use
 
@@ -203,15 +230,16 @@ database applies zero.
 
 ### Backup
 
-Stop the server first. Copy the database file and the queue file together:
+Stop every app process first. Copy the database file and the queue file
+together:
 
 ```sh
 cp huginn/db/development.json backup/development.json
 cp huginn/db/queue.json backup/queue.json
 ```
 
-For SQLite, copy the `.sqlite3` file while the app is stopped. A live copy can
-be inconsistent.
+For SQLite, copy the `.sqlite3` file while all app processes are stopped. A
+live copy can be inconsistent.
 
 ### Restore
 
@@ -228,16 +256,17 @@ database, remove or restore the matching queue too.
 This deletes all app data. Do it only when you want a fresh install:
 
 ```sh
-# Stop the server first
+# Stop every app process first
 rm huginn/db/development.json
 rm huginn/db/queue.json
+rm -f huginn/db/queue.json.lock
 cargo run --manifest-path huginn/Cargo.toml
 ```
 
 The next start creates empty tables and seeds the first-run admin. It uses
 `HUGINN_ADMIN_EMAIL` / `HUGINN_ADMIN_PASSWORD` when both are set, otherwise
-`admin@example.com` / `password`. The SQLite equivalent deletes the `.sqlite3`
-file.
+`admin@example.com` / `password`. The SQLite equivalent also deletes the
+`.sqlite3` file and the shared queue path set in `HUGINN_QUEUE_PATH`.
 
 ### Move the data
 
@@ -247,17 +276,26 @@ The JSON store has no external service dependency.
 
 ## Queue operations
 
-The queue is `iron-jobs` with a `FileAdapter` at `huginn/db/queue.json`.
+The queue is `iron-jobs` with a cross-process `SharedFileAdapter` wrapper around
+`FileAdapter`. Its file is `huginn/db/queue.json` unless `HUGINN_QUEUE_PATH` is
+set.
 
 - `RunAgentJob` has two attempts.
 - `ReceiveEventJob` has two attempts.
 - Jobs are serialised with a registered codec.
 - The scheduler calls `perform_all("agents")` on each tick.
+- An OS lock on `<queue path>.lock` serialises operations across processes.
+- Each operation opens a fresh adapter under the lock, so no process acts on a
+  stale in-memory copy.
+- A job that enqueues follow-up work uses the active adapter, so it does not
+  deadlock on the lock.
 - A restart reopens the file and keeps pending jobs.
 
-To inspect pending work, stop the server and read the JSON queue. Do not edit
-it by hand. To clear a corrupt queue, stop the server, move the file aside, and
-start again. Pending propagation is lost; stored events remain.
+Only one job runs at a time across all app processes that share the queue
+file. To inspect pending work, stop every process and read the JSON queue. Do
+not edit it by hand. To clear a corrupt queue, stop every process, move the
+file and its `.lock` file aside, and start again. Pending propagation is lost;
+stored events remain.
 
 ## Scheduler operations
 
@@ -284,7 +322,8 @@ public deployment:
   services.
 - Back up the database and queue on a schedule.
 - Monitor process health, disk space and the app log.
-- Use one app process per data directory.
+- Use SQLite and a shared `HUGINN_QUEUE_PATH` for more than one app process
+  against a data directory; keep the default JSON database to one process.
 - Run builds on a machine with enough disk for the Cargo target folder.
 
 The app has no health endpoint. A request to `/sessions/new` is a simple

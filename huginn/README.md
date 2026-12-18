@@ -4,8 +4,9 @@ Huginn is a long-running agent automation app. Agents poll the web, make events
 and pass them to other agents. This is a working clean-room port of Huginn's
 five core agents to [`iron`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d), with a browser UI.
 
-**Status:** complete first port. 35 tests pass. The app runs on a persisted
-JSON database and a persisted job queue.
+**Status:** complete first port. 36 tests pass, including two live processes.
+The app runs on a persisted JSON database and a persisted job queue by default;
+two processes need a SQLite database.
 
 ## Quick start
 
@@ -47,6 +48,23 @@ Use SQLite:
 IRON_DATABASE=sqlite:huginn/db/development.sqlite3 \
   cargo run --manifest-path huginn/Cargo.toml
 ```
+
+Build once, then run two processes on one SQLite database and one shared queue:
+
+```sh
+cargo build --manifest-path huginn/Cargo.toml
+IRON_DATABASE=sqlite:huginn/db/development.sqlite3 \
+HUGINN_QUEUE_PATH=huginn/db/queue.json PORT=3005 \
+  ./huginn/target/debug/huginn &
+IRON_DATABASE=sqlite:huginn/db/development.sqlite3 \
+HUGINN_QUEUE_PATH=huginn/db/queue.json PORT=3006 \
+  ./huginn/target/debug/huginn &
+```
+
+On Windows use `huginn\target\debug\huginn.exe`. Start one process once on a
+fresh database so migrations and the admin seed finish, then start the rest.
+The queue file is protected by an OS lock. The default JSON database is
+single-process only; use SQLite for more than one app process.
 
 ## What it does
 
@@ -188,6 +206,7 @@ DELETE, so update and delete use the method override field.
 | `IRON_ENV` | development | Framework environment |
 | `HUGINN_ADMIN_EMAIL` | `admin@example.com` | First-run admin email |
 | `HUGINN_ADMIN_PASSWORD` | `password` | First-run admin password |
+| `HUGINN_QUEUE_PATH` | `huginn/db/queue.json` | Shared job queue file |
 | `CARGO_TARGET_DIR` | Cargo default | Build output folder |
 
 The database is chosen by `Config::from_env("huginn")`. JSON is the default
@@ -202,8 +221,10 @@ cargo clippy --manifest-path huginn/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path huginn/Cargo.toml
 ```
 
-The test suite has 35 tests: 24 unit, 1 action, 4 app and 6 pipeline. The
-pipeline tests use an in-process HTTP listener, not the public network.
+The test suite has 36 tests: 24 unit, 1 action, 4 app, 6 pipeline and 1
+multi-process. The pipeline tests use an in-process HTTP listener, not the
+public network. The multi-process test starts two real `huginn` binaries on a
+temporary SQLite database and queue file.
 
 On a machine with little space on the system drive:
 
@@ -254,7 +275,7 @@ huginn/
 │   ├── agents/mod.rs      five handlers and the run pipeline
 │   └── controllers/       agents, events, logs, links, scenarios, sessions
 ├── views/                 layouts, pages and partials
-└── tests/                 app, action and pipeline tests
+└── tests/                 app, action, pipeline and multi-process tests
 ```
 
 ## Parity boundary
@@ -295,7 +316,8 @@ Not in parity, with reasons:
 
 ## Known limits
 
-- No two-process live claim test. The unique index and lease are unit-tested.
+- The default JSON database is single-process only. Two live processes are
+tested with SQLite and a shared locked queue file.
 - A late retry failure can duplicate a delivery in a rare case.
 - Event payload search loads and filters rows in Rust. It is correct but not
   indexed for large histories.

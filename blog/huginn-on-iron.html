@@ -26,7 +26,7 @@
     <p class="lede">A working five-agent port with a durable scheduler, a
       persistent queue and a browser UI. It fetches, filters and forwards events
       without a request holding the work.</p>
-    <p class="meta">Status: complete first port · polished 2026-12-09 · 35 tests ·
+    <p class="meta">Status: complete first port · polished 2026-12-09 · two-process update 2026-12-18 · 36 tests ·
       <a href="2026-12-08-huginn-on-iron.md">Markdown source</a></p>
 
     <h2>What was built</h2>
@@ -87,7 +87,8 @@
 
     <h2>What was checked</h2>
     <ul>
-      <li>35 tests pass: 24 unit, 1 action, 4 app, 6 pipeline.</li>
+      <li>36 tests pass: 24 unit, 1 action, 4 app, 6 pipeline, 1 multi-process
+        (two real app processes on SQLite and a shared locked queue).</li>
       <li><code>cargo fmt --check</code> passes.</li>
       <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
       <li>The server started and answered HTTP.</li>
@@ -113,10 +114,18 @@
         login there, and confirmed that a partial pair exits with an error.</li>
     </ul>
 
+    <h2>Update: two-process run</h2>
+    <p>A third pass on 2026-12-18 added an OS file lock around the queue file and
+      a real two-process test. It starts two <code>huginn</code> processes on one
+      SQLite database and one shared queue, with four due agents and six
+      pre-queued jobs. Both processes serve HTTP; the test records exactly 10
+      runs, 10 events and 10 HTTP requests, with no leftover claim.</p>
+
     <h2>Limits</h2>
     <ul>
-      <li>No two-process live run. The unique claim index is tested; the full
-        cross-process race was not run.</li>
+      <li>A multi-process deployment needs SQLite. The JSON database adapter is
+        single-process only. The queue file is locked across processes and only
+        one job runs at a time across them.</li>
       <li>A late retry failure can duplicate a delivery in a rare case.</li>
       <li>JavaScript agents, third-party senders, full Liquid, OAuth,
         dry-run previews and a graph UI are out of parity.</li>

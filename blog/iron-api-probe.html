@@ -80,8 +80,9 @@
         requests.</li>
     </ul>
 
-    <p>Huginn is the working app built on these APIs. Its 35 tests cover the
-      full scheduler, agent and propagation loop.</p>
+    <p>Huginn is the working app built on these APIs. Its 36 tests cover the
+      full scheduler, agent and propagation loop, including a two-process run on
+      SQLite.</p>
 
     <h2>Limits</h2>
     <ul>
@@ -89,7 +90,7 @@
         models from three domains and allows dead code so every API shape can
         be checked.</li>
       <li>It does not test network database adapters. Huginn tests the JSON
-        adapter.</li>
+        adapter for single-process use and SQLite for its two-process suite.</li>
       <li>Asset and translation helpers are not covered by the helper page.</li>
       <li>Compiling a signature and testing listed behaviours does not prove
         every endpoint or edge case of a future port.</li>

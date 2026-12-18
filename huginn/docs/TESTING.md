@@ -1,8 +1,8 @@
 # Testing
 
-The app has 35 tests. They cover model rules, HTTP pages, controller actions
-and the local agent pipeline. They do not cover every browser interaction or a
-two-process deployment.
+The app has 36 tests. They cover model rules, HTTP pages, controller actions,
+the local agent pipeline and a real two-process scheduler and queue run. They
+do not cover every browser interaction.
 
 ## Commands
 
@@ -37,6 +37,7 @@ Run one test or one file:
 ```sh
 cargo test --manifest-path huginn/Cargo.toml website_and_rss_fetch_store_and_dedupe
 cargo test --manifest-path huginn/Cargo.toml --test pipeline
+cargo test --manifest-path huginn/Cargo.toml --test multi_process
 ```
 
 ## Test counts
@@ -47,7 +48,8 @@ cargo test --manifest-path huginn/Cargo.toml --test pipeline
 | Action tests | 1 | `tests/actions.rs` |
 | App tests | 4 | `tests/app.rs` |
 | Pipeline tests | 6 | `tests/pipeline.rs` |
-| **Total** | **35** | |
+| Multi-process tests | 1 | `tests/multi_process.rs` |
+| **Total** | **36** | |
 
 The unit count includes tests in:
 
@@ -107,10 +109,34 @@ The tests also assert the retention and memory cases:
 - Digest state survives event trimming.
 - The queued receiver gets the payload after the source event is deleted.
 
+### Multi-process test
+
+`tests/multi_process.rs` starts two real `huginn` processes on different ports
+against one SQLite database and one queue file:
+
+1. The test seeds four due `hourly` website agents and six `never` agents.
+2. It writes six manual run jobs to the shared queue before either process
+   starts.
+3. Both processes must serve `/sessions/new` with HTTP 200.
+4. A local HTTP peer delays each response by 80 ms and counts requests.
+5. The test waits for 10 runs and 10 requests, then checks:
+   - exactly 10 runs, 10 events and 10 requests in total;
+   - each of the 10 agents has one succeeded run and one event;
+   - no scheduler claim is left behind;
+   - both processes still serve HTTP 200;
+   - after both processes stop, the shared queue is empty.
+
+The four scheduled agents prove that the unique `agent_claims` index stops a
+double claim by two schedulers. The six pre-queued jobs prove the queue lock:
+without it, both processes would load the same jobs and run them twice. The
+test uses SQLite because the JSON database adapter is single-process.
+
 ## What is not proven
 
-- **Two live processes.** The unique claim index is tested. Two separate app
-  processes were not started against one database to watch a claim race.
+- **Multi-process with the JSON database.** Two live processes are tested
+  with SQLite and the locked queue. `iron`'s JSON database adapter keeps state
+  in memory and is for one process, so a two-process deployment on the default
+  JSON database is not supported.
 - **Full retry idempotency.** A late failure can duplicate a delivery. The test
   suite does not prove exactly-once side effects.
 - **Every browser interaction.** Pages and form posts are tested through the
@@ -148,6 +174,14 @@ Pipeline tests run `Migrator::new(huginn::migrations::all())` before using the
 database. This matters for the `agent_claims` unique index. A memory database
 without migrations would not enforce the claim rule.
 
+### Multi-process fixture
+
+`tests/multi_process.rs` starts `CARGO_BIN_EXE_huginn` twice. It puts the SQLite
+database, queue file, lock file and process logs in a unique folder under the
+system temp directory. The test seeds a user before startup so the processes do
+not race the first-run admin seed. A guard kills and waits on both children,
+including when an assertion fails.
+
 ## Manual check
 
 After a build:
@@ -172,18 +206,29 @@ the UI and the real network path.
 - Put page and form behavior in `tests/app.rs`.
 - Put queue, scheduler, propagation and HTTP behavior in `tests/pipeline.rs`.
 - Run migrations before any test that relies on a unique index.
-- Use a memory queue unless the test is about file persistence.
+- Use a memory queue unless the test is about file persistence or cross-process
+  behavior.
+- Put a two-process test in `tests/multi_process.rs`, share SQLite through
+  `IRON_DATABASE`, and set `HUGINN_QUEUE_PATH` to a temp file. Do not use the
+  workspace `huginn/db/` files.
 - Use a local HTTP listener, not a public URL.
 - Assert the status **and** a meaningful body or database result.
 - Keep the count in this document and in the README current when tests change.
 
 ## Last verified
 
-On 2026-12-09:
+On 2026-12-18:
 
-- 35 tests passed.
+- 36 tests passed: 24 unit, 1 action, 4 app, 6 pipeline and 1 multi-process.
 - `cargo fmt --check` passed.
 - `cargo clippy --all-targets -- -D warnings` passed.
+- The multi-process test ran two live `huginn` processes on one SQLite database
+  and one shared queue. Four scheduled agents and six pre-queued jobs produced
+  exactly 10 runs, 10 events and 10 HTTP requests, with no duplicate run and
+  no leftover claim.
+
+Earlier checks on 2026-12-09:
+
 - The server started and answered `/sessions/new` with HTTP 200.
 - Sign-in reached `/agents` with HTTP 302 then 200.
 - The app and blog pages were viewed in the browser at desktop and mobile

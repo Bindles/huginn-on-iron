@@ -76,8 +76,8 @@ controller, view engine, helpers, jobs, mail, cable, storage). The API surface
 has since been compiled and exercised in [`api-probe/`](../../api-probe) (17
 tests, fmt and clippy clean); see [API-PROBE.md](API-PROBE.md) for the claims
 that had to change before app code. **Huginn is now implemented** in
-[`huginn/`](../../huginn) with 35 tests, including the scheduler, HTTP agents,
-propagation and every page. Its
+[`huginn/`](../../huginn) with 36 tests, including the scheduler, a two-process
+scheduler and queue run, HTTP agents, propagation and every page. Its
 [README](../../huginn/README.md), [architecture notes](../../huginn/docs/ARCHITECTURE.md),
 [build log](../../blog/huginn-on-iron.html) and [app map](../../APPS.md)
 are the current documentation entry points. The Lobsters and Solidus specs

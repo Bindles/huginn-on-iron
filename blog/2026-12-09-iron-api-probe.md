@@ -52,14 +52,15 @@ On 2026-12-09:
   the jobs, mail, cable and storage crates.
 - The tests use the memory adapter and SQLite and make no network requests.
 
-Huginn is the working app built on these APIs. Its 35 tests cover the full
-scheduler, agent and propagation loop.
+Huginn is the working app built on these APIs. Its 36 tests cover the full
+scheduler, agent and propagation loop, including a two-process run on SQLite.
 
 ## Limits
 
 - The probe is a reference harness, not a published crate. It combines models
   from three domains and allows dead code so every API shape can be checked.
-- It does not test network database adapters. Huginn tests the JSON adapter.
+- It does not test network database adapters. Huginn tests the JSON adapter
+  for single-process use and SQLite for its two-process suite.
 - Asset and translation helpers are not covered by the helper page.
 - Compiling a signature and testing listed behaviours does not prove every
   endpoint or edge case of a future port.

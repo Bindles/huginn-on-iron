@@ -2,7 +2,7 @@
 
 **Source:** [huginn/huginn](https://github.com/huginn/huginn) (MIT).
 **Method:** clean-room. **Status:** implemented in [`huginn/`](../../huginn)
-with 35 tests. This document is the current behaviour specification; the
+with 36 tests. This document is the current behaviour specification; the
 implementation and this file are kept in sync.
 
 ## Why this one is different
@@ -242,7 +242,7 @@ and is named in the README as a UX divergence.
 | Gap | Workaround |
 |---|---|
 | No scheduler | app `scheduler.rs` over `iron-jobs` |
-| No cross-process lock | `agent_claims` with a unique `agent_id` and lease |
+| No cross-process lock | `agent_claims` with a unique `agent_id` and lease; app-level OS file lock on the queue |
 | No HTTP client | `reqwest` as an app dependency |
 | No HTML parser | `scraper` for CSS selectors |
 | No feed parser | `feed-rs` for RSS/Atom |
@@ -267,16 +267,21 @@ uses an in-process tokio listener, not a public network dependency.
 
 ## Verification status
 
-35 tests pass:
+36 tests pass:
 
 - 24 unit tests.
 - 1 action test.
 - 4 app tests.
 - 6 pipeline tests.
+- 1 multi-process test: two live `huginn` processes share one SQLite database
+  and one locked queue file, with four scheduled agents and six pre-queued jobs
+  producing exactly 10 runs.
 
 `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass. The app starts against the persisted development database. The README and
 detailed documents are in [`huginn/docs/`](../../huginn/docs), and the
 [browsable build log](../../blog/huginn-on-iron.html) records the delivery.
 
-Known limits are recorded in the README and the app map: no two-process live
-run, no full delivery idempotency, and no indexed JSON search at large scale.
+Known limits are recorded in the README and the app map: a multi-process
+deployment needs SQLite because the JSON database adapter is single-process,
+full delivery idempotency is not guaranteed, and JSON payload search is not
+indexed at large scale.

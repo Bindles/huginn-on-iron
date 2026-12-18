@@ -54,13 +54,14 @@ cargo run --manifest-path huginn/Cargo.toml
 Open <http://127.0.0.1:3000> and sign in with `admin@example.com` /
 `password`.
 
-Current verification (2026-12-09):
+Current verification (2026-12-18):
 
-- Huginn: 35 tests pass; `cargo fmt --check` and
-  `cargo clippy --all-targets -- -D warnings` pass; the app runs against the
-  persisted development database and queue.
+- Huginn: 36 tests pass, including a real two-process scheduler and queue run
+  on SQLite and a shared locked queue; `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass. The default app runs
+  against the persisted development database and queue.
 - API probe: 17 tests pass; `cargo fmt --check` and
-  `cargo clippy --all-targets -- -D warnings` pass.
+  `cargo clippy --all-targets -- -D warnings` pass (last checked 2026-12-09).
 - The blog and its linked documents serve from the workspace root.
 
 The test guides are the canonical coverage records; this is a dated snapshot.

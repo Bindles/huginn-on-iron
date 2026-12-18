@@ -1,6 +1,6 @@
 # App, project and contribution map
 
-Last updated: 2026-12-09
+Last updated: 2026-12-18
 
 This is the central tracker for every app, framework project, contribution and
 document in this workspace. Add one row for each new item and link its README,
@@ -19,7 +19,7 @@ architecture notes, operations notes, tests and blog post.
 
 | App or project | Kind | Status | Source | Code | README | Docs | Blog | Last checked |
 |---|---|---|---|---|---|---|---|---|
-| **Huginn on iron** | Agent automation web app | **Complete** — app checks pass; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-09 |
+| **Huginn on iron** | Agent automation web app | **Complete** — 36 tests incl. two live processes; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-18 |
 | **API probe** | iron reference harness | **Verified** — 17 tests, fmt and clippy clean; see [README](api-probe/README.md) | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | [Post](blog/iron-api-probe.html) · [Source](blog/2026-12-09-iron-api-probe.md) | 2026-12-09 |
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |
@@ -71,6 +71,7 @@ architecture notes, operations notes, tests and blog post.
 | 2026-12-09 | Polished the Huginn UI: responsive filters, tables and forms; readable run times; empty states; delete guards; validated first-run admin config | [`huginn/`](huginn/), [`blog/`](blog/) | `9ccb919`, `55828ae` | 35 tests; fmt and clippy clean; clean-database admin env checks; browser checks |
 | 2026-12-09 | Published the workspace to GitHub with `main` and tag `v0.1.0` | [`README.md`](README.md), [`APPS.md`](APPS.md) | `af43b1e` | Remote refs match local HEAD and tag |
 | 2026-12-09 | Finalized the iron API probe reference: README, coverage table, corrections, blog post, served docs and mobile blog header | [`api-probe/`](api-probe/), [`docs/`](docs/), [`blog/`](blog/), [`README.md`](README.md) | `55828ae` | 17 probe tests; 35 app tests; 202 local links; blog pages and probe examples served with HTTP 200 |
+| 2026-12-18 | Added the cross-process queue lock and a real two-process scheduler and queue test; documented SQLite multi-process operation | [`huginn/`](huginn/), [`APPS.md`](APPS.md), [`docs/`](docs/), [`blog/`](blog/) | `a306ca9` | 36 tests pass; fmt and clippy clean; two live processes produced 10 runs, 10 events and 10 HTTP requests once |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template
@@ -97,8 +98,9 @@ Minimum documentation for each new app:
   and does not test network database adapters.
 - Huginn does not implement JavaScript agents, third-party senders, full
   Liquid, OAuth credentials, dry-run previews or a graph UI.
-- Huginn has no multi-process end-to-end test. The unique claim index and lease
-  are tested, but two live app processes were not run.
+- Huginn's two-process deployment requires SQLite. Two live app processes and
+  the shared queue lock are tested, but `iron`'s JSON database adapter keeps
+  state in memory and remains single-process only.
 - A late retry failure can still duplicate a delivery in a rare case.
 - `vendor/iron` is a pinned submodule. A build needs it initialized; the
   repository does not copy the framework source into the app.

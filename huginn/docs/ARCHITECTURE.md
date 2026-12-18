@@ -18,7 +18,8 @@ Those pieces live in the app:
 
 - `scheduler.rs` supplies the recurring loop.
 - `reqwest`, `scraper` and `feed-rs` supply network and parsing.
-- `iron-jobs` supplies the persistent queue and job retries.
+- `iron-jobs` supplies the persistent queue and job retries; `SharedFileAdapter`
+  in `jobs.rs` adds the cross-process file lock.
 - `agent_claims` supplies the cross-process lease.
 
 ## Components
@@ -33,7 +34,7 @@ Those pieces live in the app:
 | Migrations | `src/migrations.rs` | Tables, indexes and unique constraints |
 | Schedules | `src/schedule.rs` | Parse intervals and compute the next run |
 | Scheduler | `src/scheduler.rs` | Due query, claims, lease renewal, tick loop |
-| Jobs | `src/jobs.rs` | `RunAgentJob`, `ReceiveEventJob`, queue adapters |
+| Jobs | `src/jobs.rs` | `RunAgentJob`, `ReceiveEventJob`, cross-process queue adapter |
 | Runtime | `src/runtime.rs` | One process-wide database, queue and HTTP client |
 | Agents | `src/agents/mod.rs` | Five handlers, run pipeline, memory and retention |
 | Propagation | `src/propagation.rs` | Link lookup, payload carry and hop limit |
@@ -57,7 +58,7 @@ main
 The test build uses `build_in_memory(Environment::Test)`. It installs a memory
 queue and a temporary storage root. The production build uses
 `db/development.json` and `db/queue.json` unless the config selects another
-database.
+database or `HUGINN_QUEUE_PATH` sets another queue path.
 
 ## Request path
 
@@ -101,7 +102,9 @@ tick every 5s
 
 The unique index on `agent_claims.agent_id` is the cross-process guard. A
 second process cannot insert a second live claim. The tokio mutex only
-serialises ticks inside one process.
+serialises ticks inside one process. Two processes must use SQLite; the JSON
+database adapter keeps its state in memory. The queue file has its own OS lock,
+described under [Queue storage](#queue-storage).
 
 ### Manual run
 
@@ -319,6 +322,23 @@ support a future purge task. The app does not run an expiry purge. This avoids
 the earlier failure where purging expired events broke propagation and RSS
 dedupe.
 
+## Queue storage
+
+`iron_jobs::FileAdapter` is single-process only: it keeps the job list in
+memory and has no file lock. `jobs::file_queue` wraps it in `SharedFileAdapter`:
+
+1. Every queue operation takes an exclusive OS lock on `<queue path>.lock`.
+2. Under the lock it opens a fresh `FileAdapter`, registers both job codecs and
+   performs one enqueue, read or job.
+3. While a job runs, the active adapter stays available. An enqueue from inside
+   that job reuses it instead of taking the lock again.
+4. Before the lock is released, the active adapter is cleared and concurrent
+   readers finish. The next process opens the file fresh and sees the new state.
+
+The lock is released when the file handle closes or the process exits. A crash
+during a job can still run that job again after restart: delivery is at least
+once. Only one job runs at a time across processes sharing the file.
+
 ## Durability choices
 
 | State | Store | Why |
@@ -327,7 +347,7 @@ dedupe.
 | RSS dedupe keys | `agent_memories` | Must survive event trimming |
 | Digest buffer | `agent_memories` | Must survive event trimming and restarts |
 | Scheduler leases | `agent_claims` | Must be visible to other processes |
-| Pending jobs | `db/queue.json` | Must survive a restart |
+| Pending jobs | `db/queue.json` with `.lock` | Must survive a restart and be shared by processes |
 | Login session | iron session store | Framework default |
 
 ## Security model
@@ -356,14 +376,15 @@ dedupe.
 | Stale claim token at job start | Job errors; no run starts |
 | Scheduler crash after claim | Lease expires after ten minutes |
 | Queue write failure | Tick fails and logs; it retries on a later tick |
+| Queue lock or open failure | Job attempt stops; the scheduler logs and retries on a later tick |
 | Propagation cycle | Warning log at ten hops |
 | Event row deleted before receiver | Delivery still uses the copied payload |
 
 ## Design trade-offs
 
-- **One process.** The scheduler and worker live in the web process. A separate
-  worker is possible, but not implemented. Claims make the design safe for more
-  than one process in principle.
+- **Scheduler in the web process.** The scheduler and worker live in each web
+  process. Multiple app processes with SQLite and the locked queue are tested;
+  there is no separate worker role. The JSON database remains single-process.
 - **Application scheduler.** The framework has no cron. Keeping the loop in app
   code avoids a framework change.
 - **JSON options.** A typed enum validates and serialises the JSON column. A
