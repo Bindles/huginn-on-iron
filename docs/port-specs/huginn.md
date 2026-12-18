@@ -2,7 +2,7 @@
 
 **Source:** [huginn/huginn](https://github.com/huginn/huginn) (MIT).
 **Method:** clean-room. **Status:** implemented in [`huginn/`](../../huginn)
-with 34 tests. This document is the current behaviour specification; the
+with 35 tests. This document is the current behaviour specification; the
 implementation and this file are kept in sync.
 
 ## Why this one is different
@@ -267,9 +267,9 @@ uses an in-process tokio listener, not a public network dependency.
 
 ## Verification status
 
-34 tests pass:
+35 tests pass:
 
-- 23 unit tests.
+- 24 unit tests.
 - 1 action test.
 - 4 app tests.
 - 6 pipeline tests.

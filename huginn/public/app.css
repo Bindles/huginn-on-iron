@@ -133,7 +133,7 @@ pre { margin: 0; }
 .button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .button.small { padding: 0.4rem 0.65rem; font-size: 0.8rem; }
 
-.link {
+.link, .link-button {
   background: none;
   border: 0;
   padding: 0;
@@ -142,8 +142,8 @@ pre { margin: 0; }
   color: var(--accent);
   cursor: pointer;
 }
-.link:hover { color: var(--accent-dark); text-decoration: underline; }
-.link.danger { color: var(--danger); }
+.link:hover, .link-button:hover { color: var(--accent-dark); text-decoration: underline; }
+.link.danger, .link-button.danger { color: var(--danger); }
 
 form.inline { display: inline; margin: 0; }
 
@@ -315,9 +315,9 @@ a:focus-visible, button:focus-visible {
 }
 
 .filters {
-  display: grid;
-  grid-template-columns: minmax(11rem, 16rem) minmax(16rem, 1fr) auto;
-  align-items: end;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
   gap: 0.8rem;
   margin: 0 0 1.1rem;
   padding: 0.9rem;
@@ -325,8 +325,15 @@ a:focus-visible, button:focus-visible {
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
+.filter-field {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.filter-field.search { flex: 2 1 18rem; }
 .filters label { font-size: 0.78rem; }
-.filters .button { margin-bottom: 1px; }
+.filters .button { flex: 0 0 auto; margin-bottom: 1px; }
 
 .pager {
   display: flex;
@@ -377,18 +384,6 @@ a:focus-visible, button:focus-visible {
 }
 .plain-list li:first-child { border-top: 0; padding-top: 0; }
 .arrow { color: var(--muted); font-family: var(--mono); }
-
-.link-button {
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-  font-size: 0.82rem;
-  color: var(--accent);
-  cursor: pointer;
-}
-.link-button:hover { color: var(--accent-dark); text-decoration: underline; }
-.link-button.danger { color: var(--danger); }
 
 .badge.draft { background: var(--surface-2); color: var(--muted); border-color: var(--line); }
 .badge.level-error { background: var(--danger-soft); color: var(--danger); border-color: #f0c4bf; }

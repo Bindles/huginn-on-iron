@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The iron API probe behind the ports — Build log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="index.html">Build <span>log</span></a>
+      <nav>
+        <a href="../README.md">Workspace</a>
+        <a href="../APPS.md">App map</a>
+        <a href="../huginn/README.md">Huginn</a>
+        <a href="../api-probe/README.md">API probe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="back"><a href="index.html">← All posts</a></p>
+    <p class="kicker">2026-12-09 · iron · API probe</p>
+    <h1>The iron API probe behind the ports</h1>
+    <p class="lede">A small reference crate that compiles and tests the framework
+      surface three port specifications rely on. It turns guesses about
+      <code>iron</code> into checked examples.</p>
+    <p class="meta">Status: reference harness verified · 17 tests ·
+      <a href="2026-12-09-iron-api-probe.md">Markdown source</a></p>
+
+    <h2>What was built</h2>
+    <p><code>api-probe</code> is a Rust crate that compiles and tests the
+      <code>iron</code> API surface used by the Lobsters, Solidus and Huginn port
+      specifications. It is not a product app. It is the evidence base for
+      developers who build on <code>iron</code>.</p>
+
+    <p>The crate covers:</p>
+    <ul>
+      <li>resource, nested, namespace, scope, member and collection routes;</li>
+      <li>models and migrations for the tables in all three specifications;</li>
+      <li>queries, associations, paging, grouping and transactions;</li>
+      <li>controllers, filters, strong parameters, CSRF and redirects;</li>
+      <li>layouts, partials, forms, URLs and helper calls;</li>
+      <li>jobs, mail, cable and storage crates at runtime.</li>
+    </ul>
+
+    <h2>Why it matters</h2>
+    <p>The port specifications were written from the framework source. A
+      signature or a path can still be wrong in prose. The probe checks the
+      claims before app code depends on them.</p>
+
+    <p>It found corrections that shaped the Huginn port:</p>
+    <ul>
+      <li><code>member_route</code> and <code>collection_route</code> register
+        GET only. Mutations such as agent <code>run</code> and
+        <code>toggle</code> need the explicit <code>post</code> route.</li>
+      <li><code>scope</code>, <code>namespace</code>, <code>shallow</code> and
+        <code>constrain</code> take a closure that returns <code>()</code>, so
+        the body ends with a semicolon.</li>
+      <li>There is no singular <code>resource</code>;
+        <code>resources_only</code> still adds <code>:id</code>.</li>
+      <li><code>page()</code> offsets and <code>update_columns</code> argument
+        shapes needed exact tests, not guesses.</li>
+    </ul>
+
+    <p>The full list with replacements is in
+      <a href="../docs/port-specs/API-PROBE.md">API-PROBE.md</a>.</p>
+
+    <h2>What was checked</h2>
+    <p>On 2026-12-09:</p>
+    <ul>
+      <li>17 tests pass.</li>
+      <li><code>cargo fmt --check</code> passes.</li>
+      <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
+      <li>The runtime tests cover route methods and paths, pager offsets,
+        transaction rollback, a create/update/delete request round trip,
+        template rendering and the jobs, mail, cable and storage crates.</li>
+      <li>The tests use the memory adapter and SQLite and make no network
+        requests.</li>
+    </ul>
+
+    <p>Huginn is the working app built on these APIs. Its 35 tests cover the
+      full scheduler, agent and propagation loop.</p>
+
+    <h2>Limits</h2>
+    <ul>
+      <li>The probe is a reference harness, not a published crate. It combines
+        models from three domains and allows dead code so every API shape can
+        be checked.</li>
+      <li>It does not test network database adapters. Huginn tests the JSON
+        adapter.</li>
+      <li>Asset and translation helpers are not covered by the helper page.</li>
+      <li>Compiling a signature and testing listed behaviours does not prove
+        every endpoint or edge case of a future port.</li>
+    </ul>
+
+    <h2>Read next</h2>
+    <ul>
+      <li><a href="../api-probe/README.md">API probe README</a></li>
+      <li><a href="../docs/port-specs/API-PROBE.md">API probe claims and corrections</a></li>
+      <li><a href="../docs/port-specs/README.md">Port specification index</a></li>
+      <li><a href="huginn-on-iron.html">Huginn on iron</a></li>
+      <li><a href="../huginn/README.md">Huginn README</a></li>
+      <li><a href="../APPS.md">App and contribution map</a></li>
+    </ul>
+  </main>
+
+  <footer class="wrap">
+    <a href="index.html">Build log</a>
+    <a href="../README.md">Workspace README</a>
+    <a href="../APPS.md">App map</a>
+  </footer>
+</body>
+</html>

@@ -14,6 +14,7 @@
         <a href="../README.md">Workspace</a>
         <a href="../APPS.md">App map</a>
         <a href="../huginn/README.md">Huginn</a>
+        <a href="../api-probe/README.md">API probe</a>
       </nav>
     </div>
   </header>
@@ -25,7 +26,7 @@
     <p class="lede">A working five-agent port with a durable scheduler, a
       persistent queue and a browser UI. It fetches, filters and forwards events
       without a request holding the work.</p>
-    <p class="meta">Status: complete first port · 34 tests ·
+    <p class="meta">Status: complete first port · polished 2026-12-09 · 35 tests ·
       <a href="2026-12-08-huginn-on-iron.md">Markdown source</a></p>
 
     <h2>What was built</h2>
@@ -86,7 +87,7 @@
 
     <h2>What was checked</h2>
     <ul>
-      <li>34 tests pass: 23 unit, 1 action, 4 app, 6 pipeline.</li>
+      <li>35 tests pass: 24 unit, 1 action, 4 app, 6 pipeline.</li>
       <li><code>cargo fmt --check</code> passes.</li>
       <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
       <li>The server started and answered HTTP.</li>
@@ -94,6 +95,22 @@
       <li>The existing development database migrated with both agents and the scenario intact.</li>
       <li>The queued path was tested with a real source, a real receiver and
         <code>keep_events = 0</code>.</li>
+    </ul>
+
+    <h2>Final polish</h2>
+    <p>A second pass on 2026-12-09 fixed the browser UI and first-run setup:</p>
+    <ul>
+      <li>Added styles for filters, tables, pagers, scenario pickers, action
+        rows and event payloads at desktop and mobile widths.</li>
+      <li>Replaced raw timestamps with readable schedule and run times, and
+        filled empty states in every list.</li>
+      <li>Added delete confirmations and a route from an empty Links page to
+        agent creation.</li>
+      <li>Added <code>HUGINN_ADMIN_EMAIL</code> and
+        <code>HUGINN_ADMIN_PASSWORD</code> for new installs. A partial or bad
+        pair stops startup.</li>
+      <li>Checked custom credentials on a clean database, rejected the demo
+        login there, and confirmed that a partial pair exits with an error.</li>
     </ul>
 
     <h2>Limits</h2>

@@ -4,9 +4,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
-# A throwaway crate: it exists so `cargo check` proves which iron APIs the
-# three port specs actually have, before any app code is written against them.
-# It is not part of a workspace and nothing depends on it.
+# A reference harness: it compiles and tests the iron APIs that the three
+# port specs use. It is not a product app, is not published, and nothing
+# depends on it; see README.md for the coverage and limits.
 [dependencies]
 # SQLite only: the network adapters are not part of the claims being checked,
 # and this keeps rusqlite's bundled build the only native dependency.

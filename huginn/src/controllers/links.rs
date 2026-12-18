@@ -54,6 +54,7 @@ impl Controller for LinksController {
             })
             .collect();
         self.ctx.assign("links", json!(rows));
+        self.ctx.assign("agent_count", json!(agents.len()));
         self.ctx.render()
     }
 

@@ -82,16 +82,11 @@ pub async fn seed(app: &Application) -> Result<()> {
     let (email, password) = if app.config().environment.is_test() {
         ("admin@example.com".to_string(), "password".to_string())
     } else {
-        (
-            std::env::var("HUGINN_ADMIN_EMAIL")
-                .ok()
-                .filter(|value| value.contains('@'))
-                .unwrap_or_else(|| "admin@example.com".into()),
-            std::env::var("HUGINN_ADMIN_PASSWORD")
-                .ok()
-                .filter(|value| !value.is_empty())
-                .unwrap_or_else(|| "password".into()),
+        admin_credentials_from(
+            std::env::var("HUGINN_ADMIN_EMAIL").ok().as_deref(),
+            std::env::var("HUGINN_ADMIN_PASSWORD").ok().as_deref(),
         )
+        .map_err(Error::internal)?
     };
     let mut user = models::User {
         email,
@@ -106,4 +101,51 @@ pub async fn seed(app: &Application) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Resolve the first-run admin account. Both variables must be set to a valid
+/// pair; a partial or malformed pair stops startup instead of quietly creating
+/// an install with the public demo password.
+fn admin_credentials_from(
+    email: Option<&str>,
+    password: Option<&str>,
+) -> std::result::Result<(String, String), String> {
+    match (email, password) {
+        (None, None) => Ok(("admin@example.com".into(), "password".into())),
+        (Some(email), Some(password)) => {
+            let email = email.trim();
+            if email.is_empty() || !email.contains('@') || email.chars().any(char::is_whitespace) {
+                return Err(
+                    "HUGINN_ADMIN_EMAIL must be a valid address with @ and no spaces".into(),
+                );
+            }
+            if password.trim().is_empty() {
+                return Err("HUGINN_ADMIN_PASSWORD must not be empty".into());
+            }
+            Ok((email.to_string(), password.to_string()))
+        }
+        _ => Err("set both HUGINN_ADMIN_EMAIL and HUGINN_ADMIN_PASSWORD, or neither".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::admin_credentials_from;
+
+    #[test]
+    fn admin_credentials_require_a_valid_pair() {
+        assert_eq!(
+            admin_credentials_from(None, None).unwrap(),
+            ("admin@example.com".into(), "password".into())
+        );
+        assert_eq!(
+            admin_credentials_from(Some(" ops@example.com "), Some("secret")).unwrap(),
+            ("ops@example.com".into(), "secret".into())
+        );
+        assert!(admin_credentials_from(Some("ops@example.com"), None).is_err());
+        assert!(admin_credentials_from(None, Some("secret")).is_err());
+        assert!(admin_credentials_from(Some("not-an-email"), Some("secret")).is_err());
+        assert!(admin_credentials_from(Some("ops @example.com"), Some("secret")).is_err());
+        assert!(admin_credentials_from(Some("ops@example.com"), Some("  ")).is_err());
+    }
 }

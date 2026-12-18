@@ -11,6 +11,7 @@ function isAllowed(relative) {
     relative === "/README.md" ||
     relative === "/APPS.md" ||
     relative === "/huginn/README.md" ||
+    relative === "/api-probe/README.md" ||
     (relative.startsWith("/docs/") && relative.endsWith(".md")) ||
     (relative.startsWith("/huginn/docs/") && relative.endsWith(".md"))
   );

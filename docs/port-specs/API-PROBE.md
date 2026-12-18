@@ -1,13 +1,17 @@
 # API probe: what the specs claim vs what iron has
 
-`api-probe/` is a throwaway crate that compiles and runs the Rust API surface
-the three port specs rely on. It is deliberately not an app: it has one `User`
-model standing in for all three apps, SQLite + memory adapters, no network
-adapters and no deployment.
+`api-probe/` is a reference crate that compiles and runs the Rust API surface
+the three port specs rely on. It is deliberately not an app: it combines the
+spec models, uses SQLite and memory adapters, has no network adapters, no binary
+and no deployment. Its [README](../../api-probe/README.md) explains how to use
+it as an iron reference.
+
+Last checked on 2026-12-09:
 
 ```sh
-cargo check --manifest-path api-probe/Cargo.toml   # clean
-cargo test  --manifest-path api-probe/Cargo.toml   # 17 passed
+cargo fmt --manifest-path api-probe/Cargo.toml --check   # clean
+cargo clippy --manifest-path api-probe/Cargo.toml --all-targets -- -D warnings  # clean
+cargo test --manifest-path api-probe/Cargo.toml             # 17 passed
 ```
 
 The compile covers the Rust signatures: 31 model tables plus the storage

@@ -20,7 +20,7 @@ architecture notes, operations notes, tests and blog post.
 | App or project | Kind | Status | Source | Code | README | Docs | Blog | Last checked |
 |---|---|---|---|---|---|---|---|---|
 | **Huginn on iron** | Agent automation web app | **Complete** — app checks pass; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-09 |
-| **API probe** | Framework verification harness | Reference implementation | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | — | 2026-12-08 |
+| **API probe** | iron reference harness | **Verified** — 17 tests, fmt and clippy clean; see [README](api-probe/README.md) | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | [Post](blog/iron-api-probe.html) · [Source](blog/2026-12-09-iron-api-probe.md) | 2026-12-09 |
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |
 | **Solidus port** | Planned app | Specification ready | Solidus, BSD-3 | — | — | [Spec](docs/port-specs/solidus.md) | — | — |
@@ -50,6 +50,7 @@ architecture notes, operations notes, tests and blog post.
 | [`docs/port-specs/README.md`](docs/port-specs/README.md) | Port method and build order | Current |
 | [`docs/port-specs/huginn.md`](docs/port-specs/huginn.md) | Huginn behaviour specification | Implemented |
 | [`docs/port-specs/API-PROBE.md`](docs/port-specs/API-PROBE.md) | Framework API evidence | Reference |
+| [`api-probe/README.md`](api-probe/README.md) | iron API reference harness, coverage and limits | Current |
 | [`huginn/README.md`](huginn/README.md) | App quick start and overview | Current |
 | [`huginn/docs/ARCHITECTURE.md`](huginn/docs/ARCHITECTURE.md) | Data flow and design | Current |
 | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) | Run, configure, recover | Current |
@@ -87,6 +88,8 @@ Minimum documentation for each new app:
 ## Known gaps across the workspace
 
 - Lobsters and Solidus are specifications, not delivered apps.
+- The API probe is a reference harness, not a published crate. It has no binary
+  and does not test network database adapters.
 - Huginn does not implement JavaScript agents, third-party senders, full
   Liquid, OAuth credentials, dry-run previews or a graph UI.
 - Huginn has no multi-process end-to-end test. The unique claim index and lease

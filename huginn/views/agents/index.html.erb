@@ -36,7 +36,7 @@
             </td>
             <td><code><%= agent.kind %></code></td>
             <td><span class="badge <%= agent.status %>"><%= agent.status %></span></td>
-            <td class="muted"><%= agent.last_run_ago %></td>
+            <td class="muted"><% if agent.last_run_ago %><%= agent.last_run_ago %><% else %>Never<% end %></td>
             <td><% if agent.last_event_preview %><code class="preview"><%= truncate(agent.last_event_preview, 60) %></code><% else %><span class="muted">—</span><% end %></td>
             <td class="numeric"><%= agent.event_count %></td>
             <td class="row-actions">

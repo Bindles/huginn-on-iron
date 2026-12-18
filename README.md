@@ -2,14 +2,19 @@
 
 This workspace holds clean-room ports of Ruby web apps to
 [`iron`](https://github.com/Bindles/iron), the Rust web framework in
-`vendor/iron`. The first completed app is **Huginn on iron**, a working
-agent-automation app with a scheduler, event pipeline and browser UI.
+`vendor/iron`. It has two finished code projects:
+
+- **Huginn on iron** — a working agent-automation app with a scheduler, event
+  pipeline and browser UI.
+- **iron API probe** — a tested reference harness for Rust developers who build
+  on `iron`, with the framework corrections the ports depend on.
 
 ## Start here
 
 | I want to... | Open |
 |---|---|
 | Run the finished app | [`huginn/README.md`](huginn/README.md) |
+| Use the iron API reference | [`api-probe/README.md`](api-probe/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
 | Read the build story | [`blog/index.html`](blog/index.html) (open it directly, or run `bun blog/serve.js`; Bun is optional) |
 | Read the port specifications | [`docs/port-specs/README.md`](docs/port-specs/README.md) |
@@ -43,12 +48,31 @@ Open <http://127.0.0.1:3000> and sign in with `admin@example.com` /
 
 Current verification (2026-12-09):
 
-- 34 tests pass.
-- `cargo fmt --check` passes.
-- `cargo clippy --all-targets -- -D warnings` passes.
-- The app runs against the persisted development database and queue.
+- Huginn: 35 tests pass; `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass; the app runs against the
+  persisted development database and queue.
+- API probe: 17 tests pass; `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass.
+- The blog and its linked documents serve from the workspace root.
 
-The test guide is the canonical coverage record; this is a dated snapshot.
+The test guides are the canonical coverage records; this is a dated snapshot.
+
+## The reference harness
+
+The **iron API probe** compiles every framework shape the port specifications
+use and tests the claims a compiler cannot see. It documents where the
+specifications were wrong and gives Rust developers checked examples for
+routes, models, migrations, queries, controllers, views and the layer-5 crates.
+
+```sh
+cargo test --manifest-path api-probe/Cargo.toml
+```
+
+Read [`api-probe/README.md`](api-probe/README.md) for the coverage table,
+limits and how to use it as a reference. Read
+[`docs/port-specs/API-PROBE.md`](docs/port-specs/API-PROBE.md) for the
+corrections. The probe is a harness, not a published crate: it has no binary,
+publishes nothing, and stays pinned to the same `vendor/iron` commit as Huginn.
 
 ## Workspace layout
 
@@ -95,11 +119,12 @@ and history. No third-party service credentials are stored by the app.
 
 ## Tests for this workspace
 
-The app tests are in `huginn/`:
+The app tests are in `huginn/` and the API probe tests are in `api-probe/`:
 
 ```sh
 export CARGO_TARGET_DIR=D:/huginn-target
 cargo test --manifest-path huginn/Cargo.toml
+cargo test --manifest-path api-probe/Cargo.toml
 ```
 
 `CARGO_TARGET_DIR` is optional and useful when the system drive is low on

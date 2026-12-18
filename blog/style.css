@@ -153,3 +153,19 @@ footer {
 footer a { margin-right: 14px; }
 
 .back { font: 600 13px/1.2 "Segoe UI", Arial, sans-serif; }
+
+@media (max-width: 640px) {
+  .site-head .wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 0;
+  }
+
+  .brand { white-space: nowrap; }
+
+  nav { line-height: 1.9; }
+  nav a { margin-left: 0; margin-right: 16px; display: inline-block; }
+
+  main { padding: 34px 0 56px; }
+}

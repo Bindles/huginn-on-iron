@@ -1,7 +1,8 @@
 # Huginn on iron: agents, schedules and a real event pipeline
 
 **Date:** 2026-12-08  
-**Status:** Complete first port  
+**Status:** Complete first port, polished 2026-12-09.
+
 **Code:** [`huginn/`](../huginn/)  
 **Map entry:** [`APPS.md`](../APPS.md)
 
@@ -74,8 +75,8 @@ writes a warning log. This prevents a cycle from running forever.
 
 ## What was checked
 
-- 34 tests pass:
-  - 23 unit tests
+- 35 tests pass:
+  - 24 unit tests
   - 1 action test
   - 4 app tests
   - 6 pipeline tests
@@ -87,6 +88,21 @@ writes a warning log. This prevents a cycle from running forever.
   intact.
 - The queued path was tested with a real source agent, a real receiver and a
   source `keep_events` value of zero.
+
+## Final polish
+
+A second pass on 2026-12-09 fixed the browser UI and first-run setup:
+
+- Added styles for filters, tables, pagers, scenario pickers, action rows and
+  event payloads at desktop and mobile widths.
+- Replaced raw timestamps with readable schedule and run times, and filled
+  empty states in every list.
+- Added delete confirmations and a route from an empty Links page to agent
+  creation.
+- Added `HUGINN_ADMIN_EMAIL` and `HUGINN_ADMIN_PASSWORD` for new installs. A
+  partial or bad pair stops startup.
+- Checked custom credentials on a clean database, rejected the demo login
+  there, and confirmed that a partial pair exits with an error.
 
 ## Limits
 

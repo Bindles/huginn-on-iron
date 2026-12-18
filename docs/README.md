@@ -25,6 +25,8 @@ Huginn's detailed documents live with the app:
 
 - [App README](../huginn/README.md)
 - [Architecture](../huginn/docs/ARCHITECTURE.md)
+- [API probe README](../api-probe/README.md) — tested iron reference harness
+- [API probe notes](port-specs/API-PROBE.md) — framework corrections
 - [Operations](../huginn/docs/OPERATIONS.md)
 - [Agent options](../huginn/docs/AGENT-OPTIONS.md)
 - [Testing](../huginn/docs/TESTING.md)

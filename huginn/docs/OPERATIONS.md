@@ -234,8 +234,10 @@ rm huginn/db/queue.json
 cargo run --manifest-path huginn/Cargo.toml
 ```
 
-The next start creates empty tables and seeds `admin@example.com` / `password`.
-The SQLite equivalent deletes the `.sqlite3` file.
+The next start creates empty tables and seeds the first-run admin. It uses
+`HUGINN_ADMIN_EMAIL` / `HUGINN_ADMIN_PASSWORD` when both are set, otherwise
+`admin@example.com` / `password`. The SQLite equivalent deletes the `.sqlite3`
+file.
 
 ### Move the data
 

@@ -6,15 +6,19 @@
 </section>
 
 <form method="get" action="<%= urls.events %>" class="filters">
-  <label for="agent_id">Agent</label>
-  <select name="agent_id" id="agent_id">
-    <option value="">All agents</option>
-    <% @agents.each do |agent| %>
-      <option value="<%= agent.id %>" <% if @filter_agent_id == agent.id %>selected<% end %>><%= agent.name %></option>
-    <% end %>
-  </select>
-  <label for="q">Search payload</label>
-  <input type="text" name="q" id="q" value="<%= @query %>" placeholder="text inside the JSON">
+  <div class="filter-field">
+    <label for="agent_id">Agent</label>
+    <select name="agent_id" id="agent_id">
+      <option value="">All agents</option>
+      <% @agents.each do |agent| %>
+        <option value="<%= agent.id %>" <% if @filter_agent_id == agent.id %>selected<% end %>><%= agent.name %></option>
+      <% end %>
+    </select>
+  </div>
+  <div class="filter-field search">
+    <label for="q">Search payload</label>
+    <input type="text" name="q" id="q" value="<%= @query %>" placeholder="text inside the JSON">
+  </div>
   <button class="button ghost" type="submit">Filter</button>
 </form>
 

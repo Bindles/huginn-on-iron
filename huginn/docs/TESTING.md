@@ -1,6 +1,6 @@
 # Testing
 
-The app has 34 tests. They cover model rules, HTTP pages, controller actions
+The app has 35 tests. They cover model rules, HTTP pages, controller actions
 and the local agent pipeline. They do not cover every browser interaction or a
 two-process deployment.
 
@@ -180,12 +180,17 @@ the UI and the real network path.
 
 On 2026-12-09:
 
-- 34 tests passed.
+- 35 tests passed.
 - `cargo fmt --check` passed.
 - `cargo clippy --all-targets -- -D warnings` passed.
 - The server started and answered `/sessions/new` with HTTP 200.
 - Sign-in reached `/agents` with HTTP 302 then 200.
 - The app and blog pages were viewed in the browser at desktop and mobile
   widths. The forms, empty states, filters and agent picker were checked.
+- A clean database with `HUGINN_ADMIN_EMAIL` and `HUGINN_ADMIN_PASSWORD` set
+  accepted those credentials and rejected the demo login.
+- A clean database with only one of the two admin variables set stopped
+  startup with an error.
+- The fresh Links empty state showed the route to create the first agent.
 
 The target was `D:/huginn-target` to avoid low space on the system drive.

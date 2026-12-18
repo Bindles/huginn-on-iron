@@ -1,4 +1,4 @@
-//! A throwaway probe for the three port specs in `docs/port-specs`.
+//! A reference probe for the three port specs in `docs/port-specs`.
 //!
 //! Every type, route, query, association, migration, controller action, job,
 //! mailer, channel and storage call the specs rely on appears here in the
@@ -6,8 +6,8 @@
 //! `tests/probe.rs` cover the claims a compile cannot see (which HTTP method a
 //! route registers, what `page()` offsets to, what `update_columns` takes).
 //!
-//! This crate is not an application. It writes no database in normal use and
-//! is never deployed.
+//! This crate is not an application. It has no binary and is never deployed.
+//! See `README.md` for how to use it as a reference and its limits.
 
 #![allow(dead_code)]
 

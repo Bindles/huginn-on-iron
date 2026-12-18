@@ -2,7 +2,7 @@
   <div>
     <p class="eyebrow"><code><%= @agent.kind %></code> · <span class="badge <%= @status %>"><%= @status %></span></p>
     <h1><%= @agent.name %></h1>
-    <p class="lede"><strong><%= @schedule_label %></strong> schedule. <% if @agent.is_disabled %>This agent is disabled and gets no next run.<% elsif @agent.schedule == "never" %>Manual runs only. Use <strong>Run now</strong> when you need it.<% else %>Next run: <%= @next_run_label %>.<% end %></p>
+    <p class="lede">Schedule: <strong><%= @schedule_label %></strong>.<% if @agent.is_disabled %> This agent is disabled and gets no next run.<% elsif @agent.schedule == "never" %> Manual runs only. Use <strong>Run now</strong> when you need it.<% else %> Next run: <%= @next_run_label %>.<% end %></p>
   </div>
   <div class="head-actions">
     <form class="inline" method="post" action="/agents/<%= @agent.id %>/run">

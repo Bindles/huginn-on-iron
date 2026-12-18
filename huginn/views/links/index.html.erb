@@ -3,14 +3,22 @@
     <h1>Links</h1>
     <p class="lede">Events flow from a source agent to a receiver agent. Each hop is a job.</p>
   </div>
-  <a class="button" href="<%= urls.new_link %>">New link</a>
+  <% if @links.empty? %><a class="button ghost" href="/agents">Agents</a><% else %><a class="button" href="<%= urls.new_link %>">New link</a><% end %>
 </section>
 
 <% if @links.empty? %>
   <section class="empty-state">
     <h2>No links yet</h2>
-    <p>Connect two agents so events can propagate. Each hop runs as a separate job.</p>
-    <a class="button" href="<%= urls.new_link %>">Create a link</a>
+    <% if @agent_count == 0 %>
+      <p>A link needs two different agents. This install has none.</p>
+      <a class="button" href="<%= urls.new_agent %>">Create the first agent</a>
+    <% elsif @agent_count == 1 %>
+      <p>A link needs two different agents. This install has one.</p>
+      <a class="button" href="<%= urls.new_agent %>">Create another agent</a>
+    <% else %>
+      <p>Connect two agents so events can propagate. Each hop runs as a separate job.</p>
+      <a class="button" href="<%= urls.new_link %>">Create a link</a>
+    <% end %>
   </section>
 <% else %>
   <div class="table-wrap">

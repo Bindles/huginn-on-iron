@@ -122,6 +122,12 @@ async fn every_mounted_page_renders_with_a_real_layout() {
         if let Some(marker) = empty_marker {
             assert!(body.contains(marker), "{path} has no empty state: {body}");
         }
+        if path == "/links" {
+            assert!(
+                body.contains("Create the first agent"),
+                "a fresh install needs a route to its first agent: {body}"
+            );
+        }
     }
 }
 
@@ -278,6 +284,7 @@ async fn every_detail_page_renders_with_rows() {
     for path in [
         format!("/agents/{source_id}"),
         format!("/agents/{source_id}/edit"),
+        format!("/agents/{receiver_id}"),
         format!("/events/{event_id}"),
         "/events?q=headline".to_string(),
         format!("/logs?agent_id={source_id}"),
@@ -301,6 +308,15 @@ async fn every_detail_page_renders_with_rows() {
                 page.body_string().contains("confirm('Delete this agent"),
                 "agent delete needs a confirmation"
             );
+        }
+        if path == format!("/agents/{receiver_id}") {
+            assert!(
+                page.body_string()
+                    .contains("Schedule: <strong>Never</strong>."),
+                "never schedule copy is wrong: {}",
+                page.body_string()
+            );
+            assert!(page.body_string().contains("Manual runs only."));
         }
         if path == format!("/events/{event_id}") {
             assert!(

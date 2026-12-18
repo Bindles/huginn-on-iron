@@ -4,7 +4,7 @@ Huginn is a long-running agent automation app. Agents poll the web, make events
 and pass them to other agents. This is a working clean-room port of Huginn's
 five core agents to [`iron`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d), with a browser UI.
 
-**Status:** complete first port. 34 tests pass. The app runs on a persisted
+**Status:** complete first port. 35 tests pass. The app runs on a persisted
 JSON database and a persisted job queue.
 
 ## Quick start
@@ -202,7 +202,7 @@ cargo clippy --manifest-path huginn/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path huginn/Cargo.toml
 ```
 
-The test suite has 34 tests: 23 unit, 1 action, 4 app and 6 pipeline. The
+The test suite has 35 tests: 24 unit, 1 action, 4 app and 6 pipeline. The
 pipeline tests use an in-process HTTP listener, not the public network.
 
 On a machine with little space on the system drive:

@@ -15,12 +15,14 @@ bun blog/serve.js
 
 Then open <http://127.0.0.1:3010/blog/index.html>. Bun is optional; the pages
 also open directly. The script uses `BLOG_PORT` if set. It serves only the blog,
-the root README, the app map, the docs and the Huginn README/docs, not the
-whole workspace. Serving `blog/` as a plain static root makes `../APPS.md` and
+the root README, the app map, the docs and the Huginn and API probe README/docs,
+not the whole workspace. Serving `blog/` as a plain static root makes `../APPS.md` and
 `../huginn/README.md` unavailable; use this script or the workspace root.
 
 ## 2026
 
+- [2026-12-09 — The iron API probe behind the ports](iron-api-probe.html) ·
+  [Markdown source](2026-12-09-iron-api-probe.md)
 - [2026-12-08 — Huginn on iron](huginn-on-iron.html) ·
   [Markdown source](2026-12-08-huginn-on-iron.md)
 
