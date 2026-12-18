@@ -69,7 +69,7 @@ architecture notes, operations notes, tests and blog post.
 | 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | `254f294` | Unit and pipeline tests |
 | 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | Local-link check passed in the committed archive; docs review |
 | 2026-12-09 | Polished the Huginn UI: responsive filters, tables and forms; readable run times; empty states; delete guards; validated first-run admin config | [`huginn/`](huginn/), [`blog/`](blog/) | `9ccb919`, `55828ae` | 35 tests; fmt and clippy clean; clean-database admin env checks; browser checks |
-| 2026-12-09 | Published the workspace to GitHub with `main` and tag `v0.1.0` | [`README.md`](README.md), [`APPS.md`](APPS.md) | `4ee6a23` | Remote refs match local HEAD and tag |
+| 2026-12-09 | Published the workspace to GitHub with `main` and tag `v0.1.0` | [`README.md`](README.md), [`APPS.md`](APPS.md) | `af43b1e` | Remote refs match local HEAD and tag |
 | 2026-12-09 | Finalized the iron API probe reference: README, coverage table, corrections, blog post, served docs and mobile blog header | [`api-probe/`](api-probe/), [`docs/`](docs/), [`blog/`](blog/), [`README.md`](README.md) | `55828ae` | 17 probe tests; 35 app tests; 202 local links; blog pages and probe examples served with HTTP 200 |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
