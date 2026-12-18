@@ -1,9 +1,9 @@
 # Architecture
 
 `gemports` is one Rust library crate with ten independent modules. Each module
-ports the useful public behaviour of one Ruby gem and owns its own state and
-error type. Modules do not depend on each other, on `iron`, or on third-party
-crates.
+ports the public behaviour of one Ruby gem and owns its own types and errors.
+Modules do not depend on each other, on `iron`, or on third-party crates. The
+crate has `#![forbid(unsafe_code)]`.
 
 ## Layout
 
@@ -11,17 +11,18 @@ crates.
 gem-ports/
 ├── Cargo.toml
 ├── src/
-│   ├── lib.rs                 exports the ten modules
-│   ├── friendly_id.rs         slugging and uniqueness
-│   ├── pagy.rs                pagination metadata and series
-│   ├── aasm.rs                guarded state machine
-│   ├── rack_attack.rs         request policy and throttles
-│   ├── dentaku.rs             formula parser and evaluator
-│   ├── http_accept_language.rs  language header negotiation
-│   ├── marcel.rs              MIME detection
-│   ├── diff_lcs.rs            sequence and text diff
-│   ├── redcarpet.rs           safe Markdown subset
-│   └── rinku.rs               auto-linking in HTML text
+│   ├── lib.rs                    exports the ten modules
+│   ├── html.rs                   shared escaping helpers
+│   ├── friendly_id.rs            slugging, scopes, history and in-memory store
+│   ├── pagy.rs + pagy/           offset, counters, request, URL, keyset, calendar, render
+│   ├── aasm.rs                   legacy state machine, Fsm builder and callbacks
+│   ├── rack_attack.rs + rack_attack/  rules, matchers, cache, engine and evaluation
+│   ├── dentaku.rs + dentaku/     lexer, parser, types, evaluator, functions
+│   ├── http_accept_language.rs   parser, middleware Env and AutoLocale
+│   ├── marcel.rs + marcel/       embedded MIME tables, rules, XML and ZIP refinement
+│   ├── diff_lcs.rs + diff_lcs/   LCS, changes, hunks, patching and rendering
+│   ├── redcarpet.rs + redcarpet/ optioned Markdown engine, TOC and StripDown
+│   └── rinku.rs                  HTML-preserving and plain-text autolinking
 └── docs/
     ├── ARCHITECTURE.md
     ├── OPERATIONS.md
@@ -30,189 +31,149 @@ gem-ports/
 
 ## Design rules
 
-- **No I/O at import or construction.** Modules accept strings, slices,
-  requests or a caller-provided time and return values. There are no files,
-  sockets, threads, environment reads or global mutable state.
-- **Errors are explicit.** Parsing, validation, guards and arithmetic return
-  `Result` values with typed error enums. Markdown inline and blockquote
-  recursion is capped at 32 levels, and deep content falls back to escaped
-  text.
-- **Determinism.** Ordering is stable: quality ties in `http_accept_language`
-  keep header order, diff tie-breaking prefers deletes before inserts, and
-  page series slots are ordered.
-- **Safe output.** `redcarpet` escapes raw HTML and rejects unsafe URL schemes.
-  Shared `html` helpers escape text and attributes for both renderers. `rinku`
-  escapes generated links; its HTML-preserving functions keep existing tags by
-  design and assume trusted HTML, while its plain-text functions escape all
-  HTML.
+- **Pure computation at the core.** Modules accept strings, slices, requests,
+  options and a caller-supplied time and return values. No network, database,
+  filesystem or clock is used except the explicit convenience helpers
+  `marcel::mime_type_from_path` and `marcel::mime_type_from_reader`.
+- **Errors are explicit.** Parsing, validation, guards, cache limits, patch
+  conflicts and arithmetic return typed `Result` values or documented optional
+  results. The classic helper APIs keep their earlier signatures for backward
+  compatibility.
+- **Deterministic ordering.** Diff ties prefer deletes before inserts; page
+  slots are ordered; language quality ordering reproduces the Ruby gem's
+  `Array#sort` tie rotation; Redcarpet and StripDown renderers end non-empty
+  blocks with the same trailing newline as Redcarpet.
+- **Safe output.** The classic `redcarpet::markdown` helper escapes raw HTML
+  and blocks unsafe URL schemes. The optioned `Markdown` engine follows
+  configured Redcarpet renderer options, blocks dangerous URL schemes, and uses
+  `RenderOptions::default()` (escape HTML) unless `redcarpet_defaults()` or
+  individual flags are chosen. Rinku's HTML-preserving functions assume
+  trusted HTML; its plain-text helpers escape all literal HTML.
 - **No unsafe code.** `lib.rs` has `#![forbid(unsafe_code)]`.
+- **Explicit shared state.** `marcel` keeps a process-wide runtime rule
+  registry behind `OnceLock<RwLock<...>>` with `reset_registry`; `rinku` keeps
+  optional global skip tags in a thread-local cell. Other modules keep state
+  in caller-owned values.
 
 ## Module data flow
 
 ### `friendly_id`
 
-`parameterize` lowercases ASCII letters and digits, maps a table of common
-Latin characters (`é` to `e`, `ß` to `ss`, `æ` to `ae`, and similar) and
-turns each run of other characters into one dash. `unique_slug` calls
-`parameterize`, uses `item` when the result is empty, and checks a case-
-insensitive `taken` slice. Collisions get `-2`, `-3`, and so on.
-
-Gaps: no non-Latin transliteration, no slug history table, no scopes or
-reserved-word list.
+Active Support-style transliteration and parameterization handles Latin
+accents and punctuation runs. Configuration selects modules, reserved words,
+numeric conflicts, sequence separator, slug limit, scope, locale and conflict
+mode. Candidate evaluation builds normalized slugs, filters reserved words and
+checks conflicts case-insensitively. UUID or sequential suffixes resolve
+exhaustion. `FriendlyIdStore` keeps records, slug history and scopes in memory
+and exposes finders, conflict checks, localized columns and
+`normalize_friendly_id`/`should_generate_new_friendly_id` helpers.
 
 ### `pagy`
 
-`Pagy::new(count, page, per_page)` validates `per_page >= 1`, treats page 0 as
-page 1 and returns `PageOverflow` when the page is past `last_page`. It stores
-only `count`, `page` and `per_page`; all counters are derived.
-
-`series(radius)` always includes page 1 and the last page and inserts `Gap`
-where interior page numbers are omitted. An empty result still has one page
-slot (`Page(1)`) so templates do not need a separate empty case.
-
-Gaps: no HTML renderer, request parsing, overflow modes or search-param
-handling.
+The legacy `Pagy` type keeps strict counters and page slots. The expanded core
+is `Offset` with `OffsetOptions`: validation, overflow modes, offset/from/to/
+previous/next counters, compact series, Countish and Countless page parameters,
+request and query parsing, URL templates and hashes, response headers with
+Pagy's default header order, keyset cursor encoding/decoding and calendar
+units. Render helpers format navigation, info and series output from the same
+data. No framework or asset pipeline is included.
 
 ### `aasm`
 
-A `StateMachine<S>` stores the current state, a list of rules and a history
-vector. Each rule has an event name, a list of source states, a target state
-and an optional guard closure `Fn(&S) -> bool`. `fire(event)` finds the first
-matching rule, checks its guard, then updates state and history atomically from
-the caller's view. A missing rule returns `InvalidTransition`; a false guard
-returns `GuardFailed`; both leave state and history untouched. `allowed_events`
-lists fireable events in rule order.
-
-Gaps: no callbacks, persistence, payloads or async hooks.
+`StateMachine<S>` is the small legacy runtime with rules, guards and history.
+`Fsm<S, C>` built through `MachineBuilder` adds named states and events,
+multiple transitions, guards and `unless` guards, targeted and payload events,
+ordered callbacks for event, state, transition and global phases, error and
+ensure handling, whiny mode, namespaces, timestamps, inspection helpers and a
+`Persistence` trait. Persistence is an adapter supplied by the caller.
 
 ### `rack_attack`
 
-`Policy` holds safelist matchers, named blocklist rules and named throttle
-rules. `check(&Request, now)` applies rules in this order:
-
-1. A safelist match returns `Allow` and skips all other checks.
-2. A blocklist match returns `Blocked { rule }`.
-3. Matching throttles clean hits older than `period_secs` from a bucket keyed
-   by `(rule name, request ip)`. If any bucket is already at its limit, the
-   request returns `Throttled { rule, retry_after_secs }` and no bucket is
-   changed. Otherwise each matching bucket records `now` and the request is
-   allowed.
-
-A zero period acts as one second. A zero limit throttles every matching
-request. `retry_after_secs` is at least 1.
-
-Gaps: no HTTP middleware, Redis/memcached backend, response body or headers.
-Buckets are in memory and disappear when the `Policy` is dropped.
+`Configuration` stores safelists, blocklists, fixed-window throttles, tracks,
+Fail2Ban/Allow2Ban rules and notification/event hooks. Requests are represented
+by the legacy `Request` or full `DetailedRequest` (method, path, IP, query,
+headers, params). Evaluation checks safelists first, then blocklists, then
+throttles and tracks, using a caller-supplied time and a `CacheStore`. The
+bundled `MemoryStore` tracks counters and expiry in memory; callers can supply
+another store. Result data includes the decision, rule name, match type,
+discriminator, throttle data and response details.
 
 ### `dentaku`
 
-The evaluator has a hand-written tokenizer and recursive-descent parser.
-Precedence from lowest to highest is `or`, `and`, `not`, comparisons (`=`,
-`==`, `!=`, `<>`, `<`, `<=`, `>`, `>=`), `+`/`-`, `*`/`/`/`%`, unary `+`/`-`,
-and right-associative `^`. Parentheses and function calls are supported.
-
-`Value` is `Number(f64)` or `Bool(bool)`. Token numbers and every arithmetic
-or function result must be finite. Overflow such as `1e308 * 10`, invalid
-rounding such as `round(1, 400)`, and other non-finite results return
-`TypeError`. Division and modulo by zero return `DivisionByZero`. Built-ins
-are `abs`, `floor`, `ceil`, `sqrt`, `trunc`, `round` (one or two arguments),
-`min`, `max`, `pow` and `if`. Numeric equality uses a `1e-9` tolerance.
-
-Gaps: no strings, dates, arrays, custom functions, case-insensitive variables
-or symbolic solving.
+A hand-written lexer and recursive-descent parser build an AST with operator
+precedence and validation. The evaluator supports numbers, strings, booleans,
+null, arrays, objects, dates/durations, arithmetic, comparisons, boolean and
+bitwise operators, CASE/IF, loops, collection/string/math functions and custom
+Rust functions. `Calculator` adds memory, formulas, AST cache, strict and
+lenient evaluation, dependency and identifier analysis, case-sensitive mode and
+bulk solving. Errors distinguish parse, unknown/unbound variables, arity,
+type/argument, division by zero and cyclic dependencies.
 
 ### `http_accept_language`
 
-`parse(header)` splits on commas, validates tag characters, reads the `q`
-parameter (default 1.0, clamped 0..1, invalid becomes 0.0) and sorts stably by
-quality descending. `preferred_languages` drops zero-quality entries.
-
-`best_match` walks preferences in order for positive quality entries. It tries
-exact case-insensitive matching, then a dash prefix in either direction, then
-the same primary language (`en-US` to `en-GB`), and `*` picks the first
-available locale. `best_match_or` returns a default when there is no match.
-
-Gaps: no Rails helper layer, cookie persistence or region-specific fallback
-tables.
+`Parser` mirrors the upstream all-or-nothing parser: it strips ASCII
+whitespace, splits comma entries, validates locale shapes, normalizes region
+case, parses qualities with Ruby `to_f` prefix rules, ignores wildcards and
+orders by quality descending. Equal-quality groups follow Ruby's sort tie
+rotation. Matching supports exact intersection, primary-language compatibility
+and region-preferring selection with locale sanitization. `Env` and
+`call_middleware` model the Rack hook; `set_locale` and `auto_locale` model the
+AutoLocale concern.
 
 ### `marcel`
 
-`mime_type(filename, content, declared)` applies this precedence:
-
-1. Non-empty content magic bytes from a built-in signature table.
-2. Filename extension, case-insensitive, after stripping directory parts.
-3. A valid declared type with parameters removed and lowercased.
-4. `application/octet-stream`.
-
-Magic detection covers PNG, JPEG, GIF, PDF, WebP, WAV, AVIF, HEIC, MP4, ZIP,
-gzip, MP3, Ogg, WebAssembly, ICO and SVG text. Extension mapping covers common
-web, image, archive, audio, video, document and source text types.
-
-Gaps: no full shared-mime-info database, no glob matching or XML MIME files.
+The full MIME database is embedded as static tables: extensions, type-extension
+sets, aliases, parents, XML-root mappings and magic entries/rules. Detection
+considers content magic first, including ZIP central-directory and XML-root
+refinement, then declared type validation, then name/extension and a final
+`application/octet-stream` fallback. Parent/child specificity resolves
+competing types. Runtime calls can add, extend, canonicalize and remove rules
+through the process-wide registry. File and reader helpers are thin wrappers
+around byte detection.
 
 ### `diff_lcs`
 
-`lcs_length` uses a rolling one-dimensional dynamic-programming table.
-`diff(old, new)` builds the full LCS table and backtracks to a minimal change
-script; ties prefer deleting from the old sequence before inserting from the
-new sequence. `Change<T>` records equal, delete and insert items with indexes.
-
-`unified_diff(old, new, ctx)` splits texts into lines, builds operations with
-old/new line numbers, groups changed areas with `ctx` context lines, merges
-adjacent hunks and prints `@@ -old +new @@` headers with ` `, `-` and `+`
-lines. It returns an empty string for equal texts.
-
-Gaps: no patch parser or applier, HTML output, file modes or binary detection.
+`lcs` computes longest common subsequences. Classic `diff`/`Change` build a
+minimal script; `sdiff` and `ContextChange` expose Ruby-style actions.
+`diff_hunks` and `Hunk` split changed areas with context and render old,
+unified or context format. Patching applies hunks forward or in reverse with
+optional auto-discovery and returns conflicts explicitly. Traversal callbacks
+allow event-driven sequence and balanced traversal.
 
 ### `redcarpet`
 
-`markdown` normalizes line endings and parses blocks in one pass:
-fenced code blocks (backtick or tilde), ATX headings (levels 1 to 6),
-horizontal rules, blockquotes (recursive), single-line unordered and ordered
-lists, and paragraphs. A block construct ends a paragraph. Ordered lists with
-a first number other than 1 emit `<ol start="N">`.
-
-Inline parsing is a recursive scanner. It handles backslash escapes, code
-spans, images, links, `**`/`__` strong text, `*`/`_` emphasis, HTML escaping
-and soft line breaks. Link destinations allow balanced parentheses, so URLs
-such as Wikipedia's `Rust_(programming_language)` stay intact. Single
-underscore emphasis only closes at a non-word boundary, so `_foo_bar_` wraps
-`foo_bar` and `snake_case_name` stays literal. Link and image URLs are trimmed
-and must be `http`, `https`, `mailto`, a relative path or an in-page fragment;
-other schemes drop the link and keep the label text. Raw HTML is escaped,
-never passed through. Inline and blockquote recursion is capped at 32 levels.
-
-Gaps: no tables, footnotes, setext headings, reference links, nested or
-multi-line lists, autolinks, task lists or definition lists.
+The classic `markdown` helper keeps the original safe subset. `Markdown` with
+`Extensions` and `RenderOptions` parses blocks and inline content with
+Redcarpet-compatible flags: tables, fenced code, autolinks, strikethrough,
+underline, highlight, quote, superscript, footnotes, setext headings,
+reference links, nested lists, lax spacing, space-after-headers and disabled
+indented code. Renderer options cover escaping/filtering HTML, images, links,
+styles, safe links, TOC data, hard wraps, prettify, XHTML and link attributes.
+`toc_markdown` builds a nested table of contents and `strip_markdown` models
+StripDown plain-text output. Block nesting is capped at 32 levels and inline
+nesting at 64.
 
 ### `rinku`
 
-The HTML-preserving entry points (`auto_link`, `auto_link_email_addresses`,
-`auto_link_all`) call `process_html`, which scans text and tags. A valid tag
-must start with an ASCII letter and is copied as-is. Opening tags in the skip
-set (`a`, `code`, `pre`, `script`, `style`, `textarea`, `kbd`, `tt`) suppress
-linking until their matching closing tag. Angle-bracket URLs such as
-`<https://example.com>` become links. Text outside skipped tags goes through
-`link_text`, which finds URL prefixes (`http://`, `https://`, `www.`) and
-optionally email addresses at word boundaries.
+The trusted-HTML entry points scan tags and text: valid tags are copied, skipped
+tags suppress linking until their closing tag, and text outside skipped tags is
+scanned for safe URL schemes, `www.` hosts and email addresses. Options select
+URL, email or all modes, append raw link attributes, replace skip tags, allow
+short domains and invoke callback links. `set_skip_tags` overrides defaults for
+the current thread. The plain-text helpers escape all literal HTML and run the
+same scanner for untrusted input.
 
-URL detection stops at whitespace and HTML delimiters, trims sentence
-punctuation and unmatched closing brackets, adds `http://` to `www.` links
-and escapes the href and display text. Email detection requires a valid local
-part, an `@`, a dotted domain and an alphabetic TLD of at least two letters.
-Three entry points select URLs, emails, or both. These functions copy raw HTML
-tags, including script tags, and assume the input is trusted.
+## Verification boundary
 
-The plain-text entry points (`auto_link_plain`, `auto_link_plain_all`) skip tag
-parsing, escape all HTML text characters and run the same URL/email scanner.
-Use them for untrusted user text; raw `<script>` input becomes escaped text
-and URLs inside angle brackets are still linked.
-
-Gaps: no scheme allowlist configuration, HTML sanitization for the
-HTML-preserving mode, CSS/JS URL handling or Ruby/Rails integration.
+A temporary Ruby oracle and `rust-anything` bridge outside this repository
+compare 40 facade functions against the real gems. The 422 curated cases match
+exactly; see [Testing](TESTING.md) for coverage and limits. The Rust code is
+new; static data tables follow the public upstream data (Marcel's Apache-2.0
+MIME database and Active Support's MIT Latin transliteration table). No Ruby
+source is copied into the crate.
 
 ## Clean-room boundary
 
-The Ruby gems were used only as behaviour references and for public API names.
-The Rust implementation, tests, errors and view models are original. No Ruby
-source, test fixture or documentation text is copied into the crate.
+The Ruby gems were used only as behaviour references and for public API names
+and data. The Rust implementation, tests, errors and view models are original.
+No Ruby source, test fixture or documentation text is copied into the crate.

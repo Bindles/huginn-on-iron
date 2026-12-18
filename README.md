@@ -2,8 +2,8 @@
 
 This workspace holds clean-room ports of Ruby web apps to
 [`iron`](https://github.com/Bindles/iron), the Rust web framework in
-`vendor/iron`, plus focused Rust library ports of Ruby gems. It has five code
-projects:
+`vendor/iron`, plus expanded clean-room Rust library ports of Ruby gems. It
+has five code projects:
 
 - **Huginn on iron** — a working agent-automation app with a scheduler, event
   pipeline and browser UI.
@@ -12,9 +12,11 @@ projects:
 - **Solidus on iron** — a working storefront core: catalog, cart, promotions,
   checkout, orders and admin. Order mail and some admin features are still
   open.
-- **Ruby gem ports** — ten focused Rust library ports of Ruby gems: FriendlyId,
-  Pagy, AASM, Rack::Attack, Dentaku, http_accept_language, Marcel, Diff::LCS,
-  Redcarpet and Rinku. A candidate registry lists 40 gems checked on GitHub.
+- **Ruby gem ports** — ten expanded clean-room Rust library ports of Ruby
+  gems: FriendlyId, Pagy, AASM, Rack::Attack, Dentaku, http_accept_language,
+  Marcel, Diff::LCS, Redcarpet and Rinku. The 228 unit tests pass, and 422 of
+  422 curated differential cases match the real Ruby gems. A candidate registry
+  lists 40 gems checked on GitHub.
 - **iron API probe** — a tested reference harness for Rust developers who build
   on `iron`, with the framework corrections the ports depend on.
 
@@ -99,11 +101,13 @@ The default database is `solidus/db/development.json`. Read
 [`solidus/README.md`](solidus/README.md) for routes, the demo promotion and
 known gaps.
 
-**Ruby gem ports** (`gem-ports/`, library `gemports`) are ten focused ports of
-Ruby gem behaviour in pure Rust: FriendlyId slugs, Pagy pagination, AASM state
-machines, Rack::Attack throttling, Dentaku formulas, Accept-Language matching,
-Marcel MIME detection, Diff::LCS diffs, a safe Redcarpet Markdown subset and
-Rinku autolinking. Each module lists its limits. Run the tests with:
+**Ruby gem ports** (`gem-ports/`, library `gemports`) are ten expanded
+clean-room ports of Ruby gem behaviour in pure Rust with no third-party
+dependencies: FriendlyId slugs/scopes/history, Pagy pagination/counters/URLs,
+AASM state machines/callbacks, Rack::Attack rules/caches, Dentaku formulas,
+Accept-Language parsing/middleware, Marcel MIME detection, Diff::LCS
+diffs/patches, an optioned Redcarpet Markdown engine and Rinku autolinking.
+Each module lists its limits. Run the tests with:
 
 ```sh
 cargo test --manifest-path gem-ports/Cargo.toml
@@ -122,8 +126,9 @@ Current verification (2026-12-18):
   `cargo clippy --all-targets -- -D warnings` pass.
 - Solidus: 17 tests pass (8 unit, 9 app); `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass.
-- Ruby gem ports: 48 tests pass; `cargo fmt --check` and
-  `cargo clippy --all-targets -- -D warnings` pass.
+- Ruby gem ports: 228 unit tests pass; `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass; 422/422 curated differential
+  cases match the real Ruby gems.
 - API probe: 17 tests pass; `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass (last checked 2026-12-09).
 - The blog and its linked documents serve from the workspace root.
@@ -162,7 +167,7 @@ publishes nothing, and stays pinned to the same `vendor/iron` commit as Huginn.
 ├── huginn/                   completed Huginn port
 ├── lobsters/                 completed first Lobsters port
 ├── solidus/                  working Solidus storefront core
-├── gem-ports/                ten focused Ruby gem ports (library)
+├── gem-ports/                ten expanded Ruby gem ports (library)
 ├── api-probe/                framework API verification harness
 └── vendor/iron/              iron submodule, pinned to one commit
 ```

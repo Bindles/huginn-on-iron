@@ -3,6 +3,6 @@ name = "gemports"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Focused clean-room Rust ports of ten Ruby gems."
+description = "Clean-room Rust ports of ten Ruby gems."
 
 [dependencies]

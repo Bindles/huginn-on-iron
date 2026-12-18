@@ -92,9 +92,11 @@ features remain open. See the [Solidus README](../../solidus/README.md) and
 
 ## Ruby gem ports
 
-A second, smaller track ports focused behaviour from Ruby gems as the
+A second, smaller track ports Ruby gem behaviour as the dependency-free
 `gemports` library in [`gem-ports/`](../../gem-ports/README.md). The research
 registry of 40 gems with GitHub links, licences and port notes is
-[`ruby-gem-candidates.md`](ruby-gem-candidates.md). Ten gems are ported with 48
-tests, fmt and clippy clean; 30 remain candidates; Brakeman is listed as a
+[`ruby-gem-candidates.md`](ruby-gem-candidates.md). Ten gems have expanded
+clean-room ports with 228 unit tests, fmt and clippy clean, and 422/422 curated
+differential cases matching the real Ruby gems (verified with `rust-anything`
+in a temporary harness). 30 remain candidates; Brakeman is listed as a
 non-commercial-licence candidate only.

@@ -1,10 +1,21 @@
-//! A focused port of the Redcarpet Markdown renderer.
+//! A port of the Redcarpet Markdown renderer.
 //!
-//! Supports paragraphs, ATX headings, fenced code blocks, blockquotes, simple
-//! single-line ordered and unordered lists, horizontal rules and inline
-//! emphasis, code spans, links and images. Raw HTML is always escaped.
-//! Tables, footnotes, setext headings, nested lists, autolinks and definition
-//! lists are documented gaps.
+//! The classic [`markdown`] helper keeps the original safe subset and tests.
+//! The optioned [`Markdown`] engine supports Redcarpet extension flags
+//! (`Extensions`) and HTML renderer options (`RenderOptions`): tables, fenced
+//! code, autolinks, strikethrough, underline, highlight, quote, superscript,
+//! footnotes, setext headings, reference links, nested lists, raw HTML
+//! filtering/escaping, TOC anchors and link attributes. Raw HTML is safe by
+//! default and dangerous URL schemes are always blocked.
+
+mod inline;
+mod options;
+mod parity;
+#[cfg(test)]
+mod parity_tests;
+
+pub use options::{Extensions, RenderOptions};
+pub use parity::{markdown_with, strip_markdown, toc_markdown, Markdown};
 
 use crate::html::{escape_attr, escape_text};
 

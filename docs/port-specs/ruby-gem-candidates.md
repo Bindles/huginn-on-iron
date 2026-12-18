@@ -2,9 +2,10 @@
 
 This is the research registry for 40 Ruby gems that were not on the app map.
 Each repository was checked through the GitHub API on 2026-12-18 for its
-canonical path, licence and activity. The first ten are ported as focused
-library modules in [`gem-ports/`](../../gem-ports/README.md); the remaining 30
-are planned candidates.
+canonical path, licence and activity. The first ten have expanded clean-room
+library ports in [`gem-ports/`](../../gem-ports/README.md): 228 unit tests pass
+and 422 of 422 curated differential cases match the real Ruby gems. The
+remaining 30 are planned candidates.
 
 The existing map already covers Huginn, Lobsters and Solidus. None of those
 repositories are repeated here.
@@ -18,22 +19,22 @@ repositories are repeated here.
    licence, and record the source licence accurately.
 4. Prefer permissive licences. Non-permissive candidates stay in the list with
    a clear licence warning and are not ported.
-5. Mark the ten focused ports that were built and tested in `gem-ports/`.
+5. Mark the ten expanded ports that were built and tested in `gem-ports/`.
 
 ## Candidates
 
 | # | Gem | GitHub repository | Licence | Area | Status and port note |
 |---:|---|---|---|---|---|
-| 1 | FriendlyId | [norman/friendly_id](https://github.com/norman/friendly_id) | MIT | Slugs and permalinks | **Ported** in [`gem-ports/src/friendly_id.rs`](../../gem-ports/src/friendly_id.rs): parameterization and unique suffixes |
-| 2 | Pagy | [ddnexus/pagy](https://github.com/ddnexus/pagy) | MIT | Pagination | **Ported** in [`gem-ports/src/pagy.rs`](../../gem-ports/src/pagy.rs): metadata, counters and page series |
-| 3 | AASM | [aasm/aasm](https://github.com/aasm/aasm) | MIT | State machines | **Ported** in [`gem-ports/src/aasm.rs`](../../gem-ports/src/aasm.rs): events, guards and history |
-| 4 | Rack::Attack | [rack/rack-attack](https://github.com/rack/rack-attack) | MIT | Request blocking and throttling | **Ported** in [`gem-ports/src/rack_attack.rs`](../../gem-ports/src/rack_attack.rs): safelist, blocklist and throttles |
-| 5 | Dentaku | [rubysolo/dentaku](https://github.com/rubysolo/dentaku) | MIT | Formula parser and evaluator | **Ported** in [`gem-ports/src/dentaku.rs`](../../gem-ports/src/dentaku.rs): arithmetic, logic, built-ins and finite-result errors |
-| 6 | http_accept_language | [iain/http_accept_language](https://github.com/iain/http_accept_language) | MIT (gemspec) | Locale negotiation | **Ported** in [`gem-ports/src/http_accept_language.rs`](../../gem-ports/src/http_accept_language.rs): parse and best match |
-| 7 | Marcel | [rails/marcel](https://github.com/rails/marcel) | Apache-2.0 | MIME detection | **Ported** in [`gem-ports/src/marcel.rs`](../../gem-ports/src/marcel.rs): magic, extension and declared type |
-| 8 | Diff::LCS | [halostatue/diff-lcs](https://github.com/halostatue/diff-lcs) | MIT / Artistic-1.0-Perl / GPL-2.0-or-later | Sequence and text diff | **Ported** in [`gem-ports/src/diff_lcs.rs`](../../gem-ports/src/diff_lcs.rs): LCS, element diff and unified hunks |
-| 9 | Redcarpet | [vmg/redcarpet](https://github.com/vmg/redcarpet) | MIT | Markdown | **Ported** in [`gem-ports/src/redcarpet.rs`](../../gem-ports/src/redcarpet.rs): safe Markdown subset with balanced link URLs and nesting cap |
-| 10 | Rinku | [vmg/rinku](https://github.com/vmg/rinku) | ISC | Autolinking | **Ported** in [`gem-ports/src/rinku.rs`](../../gem-ports/src/rinku.rs): HTML-preserving and plain-text URL/email autolinks |
+| 1 | FriendlyId | [norman/friendly_id](https://github.com/norman/friendly_id) | MIT | Slugs and permalinks | **Ported** in [`gem-ports/src/friendly_id.rs`](../../gem-ports/src/friendly_id.rs): transliteration, candidates, reserved/numeric conflicts, scopes, history, localization and in-memory store/finders |
+| 2 | Pagy | [ddnexus/pagy](https://github.com/ddnexus/pagy) | MIT | Pagination | **Ported** in [`gem-ports/src/pagy.rs`](../../gem-ports/src/pagy.rs): Offset, Countish, Countless, request/URLs/headers, keyset, calendar, series and render helpers |
+| 3 | AASM | [aasm/aasm](https://github.com/aasm/aasm) | MIT | State machines | **Ported** in [`gem-ports/src/aasm.rs`](../../gem-ports/src/aasm.rs): events, guards, callbacks, error/ensure hooks, history, inspection and persistence trait |
+| 4 | Rack::Attack | [rack/rack-attack](https://github.com/rack/rack-attack) | MIT | Request blocking and throttling | **Ported** in [`gem-ports/src/rack_attack.rs`](../../gem-ports/src/rack_attack.rs): safelists, blocklists, throttles, tracks, bans, cache stores, events and detailed requests |
+| 5 | Dentaku | [rubysolo/dentaku](https://github.com/rubysolo/dentaku) | MIT | Formula parser and evaluator | **Ported** in [`gem-ports/src/dentaku.rs`](../../gem-ports/src/dentaku.rs): typed values, strings, arrays, dates/durations, loops, built-ins, custom functions, memory, dependencies and bulk solving |
+| 6 | http_accept_language | [iain/http_accept_language](https://github.com/iain/http_accept_language) | MIT (gemspec) | Locale negotiation | **Ported** in [`gem-ports/src/http_accept_language.rs`](../../gem-ports/src/http_accept_language.rs): parser, Ruby tie order, exact/prefix/region matching, middleware Env and AutoLocale |
+| 7 | Marcel | [rails/marcel](https://github.com/rails/marcel) | Apache-2.0 | MIME detection | **Ported** in [`gem-ports/src/marcel.rs`](../../gem-ports/src/marcel.rs): embedded tables, magic rules, ZIP/XML refinement, declared-type validation and runtime registration |
+| 8 | Diff::LCS | [halostatue/diff-lcs](https://github.com/halostatue/diff-lcs) | MIT / Artistic-1.0-Perl / GPL-2.0-or-later | Sequence and text diff | **Ported** in [`gem-ports/src/diff_lcs.rs`](../../gem-ports/src/diff_lcs.rs): LCS, sdiff, context changes, hunks, patching and old/unified/context rendering |
+| 9 | Redcarpet | [vmg/redcarpet](https://github.com/vmg/redcarpet) | MIT | Markdown | **Ported** in [`gem-ports/src/redcarpet.rs`](../../gem-ports/src/redcarpet.rs): optioned Markdown engine, extensions, renderer options, TOC, StripDown and classic safe helper |
+| 10 | Rinku | [vmg/rinku](https://github.com/vmg/rinku) | ISC | Autolinking | **Ported** in [`gem-ports/src/rinku.rs`](../../gem-ports/src/rinku.rs): modes, attributes, skip tags, short domains, callbacks, HTML-preserving and plain-text autolinks |
 | 11 | Devise | [heartcombo/devise](https://github.com/heartcombo/devise) | MIT | Authentication | Candidate: auth workflows over iron sessions |
 | 12 | Pundit | [varvet/pundit](https://github.com/varvet/pundit) | MIT | Authorization | Candidate: policy objects for iron controllers |
 | 13 | CanCanCan | [coorasse/cancancan](https://github.com/coorasse/cancancan) | MIT | Authorization | Candidate: ability rules; GitHub redirects the old CanCanCommunity path here |
@@ -86,6 +87,8 @@ repositories are repeated here.
 
 The 30 remaining candidates are larger frameworks, servers, databases, test
 tools or parsers. They need their own specifications before implementation.
-The ten ports in `gem-ports/` were chosen because each has a small pure
-behaviour core that can be tested without a Ruby runtime and without copying
-source.
+The ten ports in `gem-ports/` were chosen because each has a pure behaviour
+core that can be tested without a Ruby runtime and without copying source.
+Their broader surfaces are now ported and checked with 228 unit tests plus 422
+curated differential cases recorded against the real Ruby gems; the remaining
+limits are listed in [`gem-ports/README.md`](../../gem-ports/README.md).

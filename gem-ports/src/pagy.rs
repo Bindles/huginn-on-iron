@@ -1,9 +1,59 @@
-//! A focused port of the Pagy pagination gem.
+//! A pure-Rust port of the Pagy pagination gem.
 //!
-//! It calculates page metadata, offsets, counters, next/previous pages and a
-//! compact page series. It does not render HTML or read request parameters.
+//! The legacy [`Pagy`] type keeps its strict counters and page series. The
+//! [`Offset`] family follows Pagy 43: options, empty/last/exception overflow,
+//! countish and countless modes, request parameter resolution, URL and header
+//! generation, keyset cursors and calendar units. There is no framework or
+//! database coupling.
 
 use std::fmt;
+
+pub mod calendar;
+pub mod counting;
+pub mod keyset;
+pub mod offset;
+mod render;
+pub mod request;
+pub mod url;
+
+#[cfg(test)]
+mod parity_more_tests;
+#[cfg(test)]
+mod parity_offset_tests;
+
+pub use calendar::{
+    Calendar, CalendarDate, CalendarOrder, CalendarUnit, CalendarUnitKind, CalendarUnitOptions,
+    WeekStart,
+};
+pub use counting::{
+    parse_countish_param, parse_countless_param, resolve_countish_count, Countish, CountishParse,
+    CountishResolution, Countless,
+};
+pub use keyset::{
+    b64_decode, b64_encode, b64_urlsafe_decode, b64_urlsafe_encode, decode_page, encode_page,
+    keyset_page, KeysetPage, KeysetPlan, KeysetValue, SortDirection,
+};
+pub use offset::{Offset, OffsetOptions, Overflow};
+pub use request::{parse_query, percent_escape, ParamValue, Params, Request, RequestOptions};
+pub use url::{
+    DataHash, DataValue, Headers, PageSelector, UrlOptions, UrlsHash, DEFAULT_DATA_KEYS,
+    DEFAULT_HEADERS_MAP,
+};
+
+/// Default page size used by Pagy.
+pub const DEFAULT_LIMIT: usize = 20;
+/// Default page parameter name.
+pub const DEFAULT_PAGE_KEY: &str = "page";
+/// Default limit parameter name.
+pub const DEFAULT_LIMIT_KEY: &str = "limit";
+/// Largest offset accepted by common SQL databases.
+pub const MAX_OFFSET: usize = i64::MAX as usize;
+/// Number of series slots in Pagy's default series.
+pub const SERIES_SLOTS: usize = 7;
+/// Placeholder token used in URL templates.
+pub const PAGE_TOKEN: &str = "P ";
+/// Root key enforced by the `jsonapi` option.
+pub const JSONAPI_ROOT: &str = "page";
 
 /// One item in a compact pagination series.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,16 +66,62 @@ pub enum PageSlot {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PagyError {
     ZeroPerPage,
-    PageOverflow { page: usize, last_page: usize },
+    PageOverflow {
+        page: usize,
+        last_page: usize,
+    },
+    /// An option has a value outside its accepted range or shape.
+    Option {
+        option: String,
+        description: String,
+        value: String,
+    },
+    /// A page or calendar time is outside its valid range.
+    Range {
+        option: String,
+        expected: String,
+        got: String,
+    },
+    /// An internal consistency error, such as an unordered keyset.
+    Internal(String),
+}
+
+impl PagyError {
+    pub(crate) fn option(option: &str, description: &str, value: impl fmt::Display) -> Self {
+        Self::Option {
+            option: option.to_string(),
+            description: description.to_string(),
+            value: value.to_string(),
+        }
+    }
+
+    pub(crate) fn range(option: &str, expected: impl Into<String>, got: impl fmt::Display) -> Self {
+        Self::Range {
+            option: option.to_string(),
+            expected: expected.into(),
+            got: got.to_string(),
+        }
+    }
 }
 
 impl fmt::Display for PagyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            PagyError::ZeroPerPage => write!(f, "per_page must be at least 1"),
+            PagyError::ZeroPerPage => write!(f, "expected :limit >= 1; got 0"),
             PagyError::PageOverflow { page, last_page } => {
-                write!(f, "page {page} is past last page {last_page}")
+                write!(f, "expected :page in 1..{last_page}; got {page}")
             }
+            PagyError::Option {
+                option,
+                description,
+                value,
+            } => write!(f, "expected :{option} {description}; got {value}"),
+            PagyError::Range {
+                option,
+                expected,
+                got,
+            } => write!(f, "expected :{option} {expected}; got {got}"),
+            PagyError::Internal(message) => write!(f, "{message}"),
         }
     }
 }
@@ -77,6 +173,15 @@ impl Pagy {
         self.per_page
     }
 
+    pub fn pages(&self) -> usize {
+        self.last_page()
+    }
+
+    /// Pagy calls the number of rows on the current page `in`.
+    pub fn in_count(&self) -> usize {
+        self.page_items()
+    }
+
     pub fn last_page(&self) -> usize {
         if self.count == 0 {
             1
@@ -95,6 +200,10 @@ impl Pagy {
 
     pub fn page_items(&self) -> usize {
         self.count.saturating_sub(self.offset()).min(self.per_page)
+    }
+
+    pub fn records<T: Clone>(&self, items: &[T]) -> Vec<T> {
+        self.to_offset().slice(items).to_vec()
     }
 
     /// One-based number of the first row on this page, or 0 when empty.
