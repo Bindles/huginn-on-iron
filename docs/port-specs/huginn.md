@@ -215,7 +215,7 @@ pending delivery. The event id remains for tracing.
 | `AgentsController#run` | enqueue `RunAgentJob` + flash | — |
 | `AgentsController#toggle` | flip `is_disabled`, recompute `next_run_at` | — |
 | `AgentsController#destroy` | remove agent-owned rows | — |
-| `EventsController#index` | full-payload search, agent filter, 25-row pages | previews, names, encoded pager URLs |
+| `EventsController#index` | full-payload search, agent filter, 25-row pages; no-search pages ask the ORM for a count and one page | previews, names, encoded pager URLs, filter reset state |
 | `LinksController` | source/receiver selects, unique pair, no self-link | select options |
 | `ScenariosController` | checkbox membership, replace on update, run members | agent rows with `checked` |
 | `SessionsController` | sign in, regenerate session, sign out | current user |
@@ -285,4 +285,6 @@ detailed documents are in [`huginn/docs/`](../../huginn/docs), and the
 Known limits are recorded in the README and the app map: a multi-process
 deployment needs SQLite because the JSON database adapter is single-process,
 full delivery idempotency is not guaranteed, and JSON payload search is not
-indexed at large scale.
+indexed at large scale. Event pages without a search ask the ORM for a count
+and one page; SQL adapters page in the query, while the default JSON adapter
+still scans in memory.

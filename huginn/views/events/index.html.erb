@@ -24,9 +24,15 @@
 
 <% if @events.empty? %>
   <section class="empty-state">
-    <h2>No events yet</h2>
-    <p>Events appear when an agent runs and emits something. Start with a Website or RSS agent.</p>
-    <a class="button ghost" href="/agents">Open agents</a>
+    <% if @has_filters %>
+      <h2>No matching events</h2>
+      <p>No events match the current agent and search.</p>
+      <a class="button ghost" href="<%= urls.events %>">Clear filters</a>
+    <% else %>
+      <h2>No events yet</h2>
+      <p>Events appear when an agent runs and emits something. Start with a Website or RSS agent.</p>
+      <a class="button ghost" href="/agents">Open agents</a>
+    <% end %>
   </section>
 <% else %>
   <div class="table-wrap">

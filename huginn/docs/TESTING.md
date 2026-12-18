@@ -75,8 +75,10 @@ The unit count includes tests in:
 1. Sign-in reaches the empty agent list and the layout names the user.
 2. Every mounted page renders with a real layout.
 3. A valid agent is created; bad options return 422 with the five kinds.
-4. Detail pages render with real rows for agents, events, logs, links and
-   scenarios; event search finds a full-payload match. Empty states and delete
+4. Detail and index pages render with real rows for agents, events, logs, links
+   and scenarios; event search finds a full-payload match, and an agent filter
+   covers two pages with tied timestamps. Index totals, agent counts, filtered
+   empty states with clear links, link cleanup on delete, and delete
    confirmations are checked in the same suite.
 
 ### Action test
@@ -158,7 +160,8 @@ uses SQLite because the JSON database adapter is single-process.
 - **Public deployment.** TLS, reverse proxy, disk-full behaviour and process
   supervision are operations concerns, not test cases.
 - **Large histories.** Event search is correct but loads and filters rows in
-  Rust. No load test exists.
+  Rust. Event pages without a search ask the ORM for a count and one page; the
+  JSON adapter still scans in memory. No load test exists.
 
 ## Test design
 

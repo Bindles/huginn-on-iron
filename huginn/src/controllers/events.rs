@@ -8,6 +8,8 @@ use serde_json::{json, Value};
 
 use crate::models::{Agent, Event};
 
+const PER_PAGE: usize = 25;
+
 pub struct EventsController {
     ctx: Context,
 }
@@ -35,7 +37,8 @@ impl Controller for EventsController {
 
     async fn index(&mut self) -> Result<Response> {
         let db = self.ctx.db();
-        let page = self.ctx.params.i64("page").unwrap_or(1).max(1) as u32;
+        let max_page = i64::from(u32::MAX) / PER_PAGE as i64 + 1;
+        let page = self.ctx.params.i64("page").unwrap_or(1).clamp(1, max_page) as u32;
         let filter = self.ctx.params.i64("agent_id").ok();
         let search = self.ctx.params.string("q").trim().to_string();
         let agents = Agent::query(db).order_asc("name").all().await?;
@@ -44,11 +47,15 @@ impl Controller for EventsController {
         if let Some(agent_id) = filter {
             query = query.where_eq("agent_id", agent_id);
         }
-        // A JSON column is an object on the in-memory adapter, so SQL `LIKE`
-        // would compare it as a non-string and find nothing. Search the whole
-        // serialised payload in Rust, then paginate the matching rows.
-        let mut matched = query.order_desc("created_at").all().await?;
-        if !search.is_empty() {
+        let query = query.order_desc("created_at").order_desc("id");
+        let (total, events): (usize, Vec<Event>) = if search.is_empty() {
+            let (total, events) = query.page(page, PER_PAGE as u32).count_and_all().await?;
+            (total as usize, events)
+        } else {
+            // A JSON column is an object on the in-memory adapter, so SQL
+            // `LIKE` would compare it as a non-string and find nothing. Search
+            // the whole serialised payload in Rust, then paginate the matches.
+            let mut matched = query.all().await?;
             let needle = search.to_lowercase();
             matched.retain(|event| {
                 serde_json::to_string(&event.payload)
@@ -56,10 +63,12 @@ impl Controller for EventsController {
                     .to_lowercase()
                     .contains(&needle)
             });
-        }
-        let total = matched.len();
-        let start = (page as usize - 1) * 25;
-        let events: Vec<Event> = matched.into_iter().skip(start).take(25).collect();
+            let total = matched.len();
+            let start = (page as usize - 1).saturating_mul(PER_PAGE);
+            let events = matched.into_iter().skip(start).take(PER_PAGE).collect();
+            (total, events)
+        };
+        let has_filters = filter.is_some() || !search.is_empty();
 
         let names: HashMap<i64, String> = agents
             .iter()
@@ -89,6 +98,7 @@ impl Controller for EventsController {
         self.ctx.assign("event_count", json!(total));
         self.ctx.assign("filter_agent_id", json!(filter));
         self.ctx.assign("query", json!(search));
+        self.ctx.assign("has_filters", json!(has_filters));
         self.ctx.assign("page", json!(page));
         self.ctx.assign(
             "prev_url",
@@ -100,7 +110,7 @@ impl Controller for EventsController {
         );
         self.ctx.assign(
             "next_url",
-            json!(if total > page as usize * 25 {
+            json!(if total > (page as usize).saturating_mul(PER_PAGE) {
                 Some(page_url(page + 1, filter, &search))
             } else {
                 None

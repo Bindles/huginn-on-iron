@@ -1,7 +1,5 @@
 //! Agent CRUD, manual run, toggle and the signed-in dashboard.
 
-use std::collections::HashMap;
-
 use iron::prelude::*;
 use serde_json::{json, Map, Value};
 
@@ -46,18 +44,16 @@ impl Controller for AgentsController {
     async fn index(&mut self) -> Result<Response> {
         let db = self.ctx.db();
         let agents = Agent::query(db).order_asc("name").all().await?;
-        let all_events: Vec<Event> = Event::query(db).order_desc("created_at").all().await?;
-        let mut event_counts: HashMap<i64, i64> = HashMap::new();
-        let mut last_events: HashMap<i64, Event> = HashMap::new();
-        for event in all_events {
-            *event_counts.entry(event.agent_id).or_default() += 1;
-            last_events.entry(event.agent_id).or_insert(event);
-        }
         let mut rows = Vec::with_capacity(agents.len());
         for agent in &agents {
             let id = agent.id.unwrap_or_default();
-            let event_count = event_counts.get(&id).copied().unwrap_or(0);
-            let last_event = last_events.get(&id);
+            let event_count = Event::query(db).where_eq("agent_id", id).count().await? as i64;
+            let last_event = Event::query(db)
+                .where_eq("agent_id", id)
+                .order_desc("created_at")
+                .order_desc("id")
+                .first()
+                .await?;
             let schedule = agent
                 .schedule_enum()
                 .map(|schedule| schedule.label())
@@ -70,7 +66,7 @@ impl Controller for AgentsController {
                 "status": agent.status(),
                 "last_run_ago": agent.last_run_at.as_deref().map(iron::time::time_ago_in_words),
                 "last_error": agent.last_error,
-                "last_event_preview": last_event.map(Event::preview),
+                "last_event_preview": last_event.as_ref().map(Event::preview),
                 "event_count": event_count,
                 "is_disabled": agent.is_disabled,
             }));
@@ -86,12 +82,14 @@ impl Controller for AgentsController {
         let events: Vec<Event> = Event::query(self.ctx.db())
             .where_eq("agent_id", id)
             .order_desc("created_at")
+            .order_desc("id")
             .limit(20)
             .all()
             .await?;
         let logs: Vec<AgentLog> = AgentLog::query(self.ctx.db())
             .where_eq("agent_id", id)
             .order_desc("created_at")
+            .order_desc("id")
             .limit(20)
             .all()
             .await?;
@@ -227,14 +225,14 @@ impl Controller for AgentsController {
             .where_eq("agent_id", id)
             .delete_all()
             .await?;
-        for link in Link::query(db).where_eq("source_id", id).all().await? {
-            let mut link = link;
-            link.destroy(db).await?;
-        }
-        for link in Link::query(db).where_eq("receiver_id", id).all().await? {
-            let mut link = link;
-            link.destroy(db).await?;
-        }
+        Link::query(db)
+            .where_eq("source_id", id)
+            .delete_all()
+            .await?;
+        Link::query(db)
+            .where_eq("receiver_id", id)
+            .delete_all()
+            .await?;
         let mut agent = Agent::find(db, id).await?;
         agent.destroy(db).await?;
         self.ctx.flash_mut().notice("Agent was deleted.");

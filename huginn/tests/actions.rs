@@ -219,6 +219,18 @@ async fn run_toggle_scenario_and_sign_out_use_the_real_routes() {
     assert_eq!(members.len(), 1, "update replaced the membership");
     assert_eq!(members[0].agent_id, receiver_id);
 
+    for (source_id, receiver_id) in [(agent_id, receiver_id), (receiver_id, agent_id)] {
+        Link {
+            source_id,
+            receiver_id,
+            ..Link::default()
+        }
+        .save(app.database())
+        .await
+        .unwrap();
+    }
+    assert_eq!(Link::count(app.database()).await.unwrap(), 2);
+
     let response = post(
         &app,
         &format!("/agents/{agent_id}"),
@@ -234,6 +246,11 @@ async fn run_toggle_scenario_and_sign_out_use_the_real_routes() {
         response.body_string()
     );
     assert!(Agent::find(app.database(), agent_id).await.is_err());
+    assert_eq!(
+        Link::count(app.database()).await.unwrap(),
+        0,
+        "agent delete removes links on both ends"
+    );
 
     let response = app
         .call(

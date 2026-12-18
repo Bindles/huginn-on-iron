@@ -37,55 +37,45 @@ impl Job for RunAgentJob {
     fn perform(&mut self) -> Result<()> {
         let id = self.agent_id;
         let claim_token = self.claim_token.clone();
-        if !claim_token.is_empty() {
-            let token = claim_token.clone();
-            runtime::block_on(async move {
-                let rt = runtime::get()?;
-                if !scheduler::owns_claim(&rt.db, id, &token).await? {
-                    return Err(Error::internal(
-                        "the scheduler claim expired before this job started",
-                    ));
-                }
-                Ok(())
-            })?;
-        }
-        // A long run renews its ten-minute lease every two minutes. The token
-        // check above prevents a reclaimed agent from being run by the old job.
-        let heartbeat = if claim_token.is_empty() {
-            None
-        } else {
-            let token = claim_token.clone();
-            Some(tokio::spawn(async move {
-                let mut interval = tokio::time::interval(Duration::from_secs(120));
-                loop {
-                    interval.tick().await;
-                    let Ok(rt) = runtime::get() else {
-                        return;
-                    };
-                    if scheduler::renew_claim(&rt.db, id, &token, 10)
-                        .await
-                        .is_err()
-                    {
-                        return;
-                    }
-                }
-            }))
-        };
-        let result = runtime::block_on(async move {
+        runtime::block_on(async move {
             let rt = runtime::get()?;
-            agents::run_agent(&rt.db, &rt.queue, &rt.http, id, None).await
-        });
-        if let Some(heartbeat) = heartbeat {
-            heartbeat.abort();
-        }
-        result?;
-        if !claim_token.is_empty() {
-            runtime::block_on(async move {
-                let rt = runtime::get()?;
-                scheduler::release_claim(&rt.db, id, &claim_token).await
-            })?;
-        }
-        Ok(())
+            if !claim_token.is_empty() && !scheduler::owns_claim(&rt.db, id, &claim_token).await? {
+                return Err(Error::internal(
+                    "the scheduler claim expired before this job started",
+                ));
+            }
+            // A long run renews its ten-minute lease every two minutes. The
+            // check above prevents a reclaimed agent from being run by the old job.
+            let heartbeat = if claim_token.is_empty() {
+                None
+            } else {
+                let token = claim_token.clone();
+                Some(tokio::spawn(async move {
+                    let mut interval = tokio::time::interval(Duration::from_secs(120));
+                    loop {
+                        interval.tick().await;
+                        let Ok(rt) = runtime::get() else {
+                            return;
+                        };
+                        if scheduler::renew_claim(&rt.db, id, &token, 10)
+                            .await
+                            .is_err()
+                        {
+                            return;
+                        }
+                    }
+                }))
+            };
+            let result = agents::run_agent(&rt.db, &rt.queue, &rt.http, id, None).await;
+            if let Some(heartbeat) = heartbeat {
+                heartbeat.abort();
+            }
+            result?;
+            if !claim_token.is_empty() {
+                scheduler::release_claim(&rt.db, id, &claim_token).await?;
+            }
+            Ok(())
+        })
     }
 }
 
@@ -220,10 +210,13 @@ mod tests {
 
     #[test]
     fn the_file_queue_survives_a_reopen_with_its_job() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or_default();
         let path = std::env::temp_dir().join(format!(
-            "huginn-queue-test-{}-{}.json",
-            std::process::id(),
-            iron::time::now_rfc3339().replace(':', "-")
+            "huginn-queue-test-{}-{nanos}.json",
+            std::process::id()
         ));
         let _ = std::fs::remove_file(&path);
         {

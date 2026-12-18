@@ -57,12 +57,18 @@ where
     F: Future<Output = Result<T>> + Send + 'static,
     T: Send + 'static,
 {
-    std::thread::spawn(move || {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()?;
-        runtime.block_on(future)
-    })
-    .join()
-    .map_err(|_| Error::internal("a background job thread panicked"))?
+    let handle = std::thread::Builder::new()
+        .name("huginn-job".into())
+        .spawn(move || {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?;
+            runtime.block_on(future)
+        })
+        .map_err(|error| {
+            Error::internal(format!("could not start a background job thread: {error}"))
+        })?;
+    handle
+        .join()
+        .map_err(|_| Error::internal("a background job thread panicked"))?
 }

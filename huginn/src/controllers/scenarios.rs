@@ -1,6 +1,6 @@
 //! Scenarios group agents and run every member through the same job path.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use iron::prelude::*;
 use serde_json::{json, Map, Value};
@@ -42,12 +42,16 @@ impl Controller for ScenariosController {
     async fn index(&mut self) -> Result<Response> {
         let db = self.ctx.db();
         let scenarios = Scenario::query(db).order_asc("name").all().await?;
+        let mut counts: HashMap<i64, usize> = HashMap::new();
+        for member in ScenarioAgent::query(db).all().await? {
+            *counts.entry(member.scenario_id).or_default() += 1;
+        }
         let mut rows = Vec::with_capacity(scenarios.len());
         for scenario in &scenarios {
-            let count = ScenarioAgent::query(db)
-                .where_eq("scenario_id", scenario.id.unwrap_or_default())
-                .count()
-                .await?;
+            let count = scenario
+                .id
+                .and_then(|id| counts.get(&id).copied())
+                .unwrap_or(0);
             rows.push(json!({
                 "id": scenario.id,
                 "name": scenario.name,
@@ -241,8 +245,18 @@ impl ScenariosController {
     }
 
     async fn check_agents(&self, ids: &[i64]) -> Result<Option<String>> {
+        if ids.is_empty() {
+            return Ok(None);
+        }
+        let existing: HashSet<i64> = Agent::query(self.ctx.db())
+            .where_in("id", ids.to_vec())
+            .pluck("id")
+            .await?
+            .into_iter()
+            .filter_map(|value| value.as_i64())
+            .collect();
         for id in ids {
-            if Agent::find(self.ctx.db(), *id).await.is_err() {
+            if !existing.contains(id) {
                 return Ok(Some(format!("agent {id} does not exist")));
             }
         }

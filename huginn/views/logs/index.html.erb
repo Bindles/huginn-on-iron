@@ -20,9 +20,15 @@
 
 <% if @logs.empty? %>
   <section class="empty-state">
-    <h2>No log lines yet</h2>
-    <p>Successful runs stay quiet. Errors and warnings appear here with the agent name and time.</p>
-    <a class="button ghost" href="/agents">Open agents</a>
+    <% if @filter_agent_id %>
+      <h2>No log lines for this agent</h2>
+      <p>This agent has no error or warning rows. Clear the filter to see every agent.</p>
+      <a class="button ghost" href="/logs">Clear filter</a>
+    <% else %>
+      <h2>No log lines yet</h2>
+      <p>Successful runs stay quiet. Errors and warnings appear here with the agent name and time.</p>
+      <a class="button ghost" href="/agents">Open agents</a>
+    <% end %>
   </section>
 <% else %>
   <div class="table-wrap">

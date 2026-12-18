@@ -27,6 +27,12 @@ fn token(html: &str) -> String {
     rest[..end].to_string()
 }
 
+async fn get_page(app: &Application, cookie: &str, path: &str) -> Response {
+    let name = cookie_name(app);
+    app.call(Request::get(path).header("cookie", format!("{name}={cookie}")))
+        .await
+}
+
 async fn sign_in(app: &Application) -> (String, String) {
     let name = cookie_name(app);
     let page = app.call(Request::get("/sessions/new")).await;
@@ -209,7 +215,7 @@ async fn an_agent_is_created_and_bad_options_are_a_422() {
 #[tokio::test]
 async fn every_detail_page_renders_with_rows() {
     let app = app().await;
-    let (_, cookie) = sign_in(&app).await;
+    let (csrf, cookie) = sign_in(&app).await;
     let name = cookie_name(&app);
     let db = app.database();
 
@@ -288,14 +294,13 @@ async fn every_detail_page_renders_with_rows() {
         format!("/events/{event_id}"),
         "/events?q=headline".to_string(),
         format!("/logs?agent_id={source_id}"),
+        "/links".to_string(),
         format!("/links/{link_id}"),
         format!("/links/{link_id}/edit"),
         format!("/scenarios/{scenario_id}"),
         format!("/scenarios/{scenario_id}/edit"),
     ] {
-        let page = app
-            .call(Request::get(&path).header("cookie", format!("{name}={cookie}")))
-            .await;
+        let page = get_page(&app, &cookie, &path).await;
         assert_eq!(
             page.status,
             Status::OK,
@@ -324,6 +329,11 @@ async fn every_detail_page_renders_with_rows() {
                 "event delete needs a confirmation"
             );
         }
+        if path == "/links" {
+            let body = page.body_string();
+            assert!(body.contains("Watcher"), "link index names the source");
+            assert!(body.contains("Filter"), "link index names the receiver");
+        }
         if path == format!("/links/{link_id}") {
             assert!(
                 page.body_string().contains("confirm('Delete this link"),
@@ -344,6 +354,134 @@ async fn every_detail_page_renders_with_rows() {
             );
         }
     }
+
+    let page = get_page(&app, &cookie, "/agents").await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(
+        body.contains("Watcher"),
+        "agent index lists the agent: {body}"
+    );
+    assert!(
+        body.contains("A headline"),
+        "agent index shows the latest event"
+    );
+    assert!(
+        body.contains("<td class=\"numeric\">1</td>"),
+        "agent index shows the event count"
+    );
+
+    let page = get_page(&app, &cookie, "/events").await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("1 event"), "event index shows the total");
+    assert!(body.contains("A headline"), "event index lists the row");
+
+    let page = get_page(&app, &cookie, &format!("/events?agent_id={source_id}")).await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    assert!(page.body_string().contains("A headline"));
+
+    let page = get_page(&app, &cookie, "/events?q=no-such-match").await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("No matching events"), "filtered empty state");
+    assert!(
+        body.contains("Clear filters"),
+        "filtered empty state has a reset"
+    );
+
+    let page = get_page(&app, &cookie, &format!("/events?agent_id={receiver_id}")).await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(
+        body.contains("No matching events"),
+        "an agent with no events has a filtered empty state"
+    );
+    assert!(body.contains("Clear filters"));
+
+    let page = get_page(&app, &cookie, &format!("/logs?agent_id={receiver_id}")).await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("No log lines for this agent"));
+    assert!(body.contains("Clear filter"));
+
+    let page = get_page(&app, &cookie, "/scenarios").await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("Morning run"));
+    assert!(
+        body.contains("1 agent"),
+        "scenario index shows the member count"
+    );
+
+    let tied_at = iron::time::now_rfc3339();
+    for number in 1..=27 {
+        Event {
+            agent_id: source_id,
+            payload: json!({"title": format!("Paged item {number:02}")}),
+            created_at: tied_at.clone(),
+            ..Event::default()
+        }
+        .save(db)
+        .await
+        .unwrap();
+    }
+
+    let page = get_page(&app, &cookie, &format!("/events?agent_id={source_id}")).await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("28 events"), "paged total is 28: {body}");
+    assert!(body.contains("Page 1"));
+    assert!(body.contains("page=2"), "page 1 links to page 2");
+    assert!(body.contains("Paged item 27"));
+    assert!(
+        !body.contains("Paged item 02"),
+        "page 1 holds only the newest 25 rows"
+    );
+    assert!(!body.contains("A headline"), "the oldest row is on page 2");
+
+    let page = get_page(
+        &app,
+        &cookie,
+        &format!("/events?agent_id={source_id}&page=2"),
+    )
+    .await;
+    assert_eq!(page.status, Status::OK, "{}", page.body_string());
+    let body = page.body_string();
+    assert!(body.contains("Page 2"));
+    assert!(body.contains(">Previous<"));
+    assert!(!body.contains(">Next<"));
+    assert!(body.contains("Paged item 02"));
+    assert!(body.contains("Paged item 01"));
+    assert!(
+        body.contains("A headline"),
+        "equal timestamps break by descending id"
+    );
+
+    let response = app
+        .call(
+            Request::post(format!("/agents/{source_id}"))
+                .header("cookie", format!("{name}={cookie}"))
+                .form(format!("_method=delete&authenticity_token={csrf}")),
+        )
+        .await;
+    assert_eq!(
+        response.status,
+        Status::FOUND,
+        "delete agent: {}",
+        response.body_string()
+    );
+    assert_eq!(
+        Event::count(db).await.unwrap(),
+        0,
+        "agent delete removes its events"
+    );
+    assert_eq!(
+        Link::count(db).await.unwrap(),
+        0,
+        "agent delete removes links on both ends"
+    );
+    assert_eq!(ScenarioAgent::count(db).await.unwrap(), 0);
 }
 
 fn url_encode(value: &str) -> String {

@@ -290,6 +290,7 @@ async fn trim_events(db: &Database, agent_id: i64, keep_events: i64) -> Result<(
     let events: Vec<Event> = Event::query(db)
         .where_eq("agent_id", agent_id)
         .order_desc("created_at")
+        .order_desc("id")
         .all()
         .await?;
     let keep = keep_events as usize;

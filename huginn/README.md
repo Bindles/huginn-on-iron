@@ -321,7 +321,9 @@ Not in parity, with reasons:
 tested with SQLite and a shared locked queue file.
 - A late retry failure can duplicate a delivery in a rare case.
 - Event payload search loads and filters rows in Rust. It is correct but not
-  indexed for large histories.
+  indexed for large histories. Event pages without a search ask the ORM for a
+  count and one page; SQL adapters page in the query, while the default JSON
+  adapter still scans in memory.
 - The scheduler and worker run in the web process. A crash can leave a claim
   until its ten-minute lease expires.
 - The `agents` module is large and should be split in a later refactor.

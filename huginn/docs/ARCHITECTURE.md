@@ -74,10 +74,15 @@ The controllers do not put raw models in templates when a value needs
 formatting. They compute previews, labels, status, elapsed time and pagination
 URLs in Rust and assign JSON. Examples:
 
-- Agent index: status, schedule label, event count, last event preview.
+- Agent index: status, schedule label, event count, last event preview. Each
+  agent asks for its own count and newest event instead of loading all events.
 - Agent show: pretty options, event previews, log levels.
-- Events index: agent names, previews, encoded pager URLs.
-- Scenarios: member rows for the checkbox picker.
+- Events index: agent names, previews, encoded pager URLs. Without a search,
+  the ORM counts and returns one page; SQL adapters page in the query while
+  the JSON adapter still scans in memory. Payload search still loads matching
+  rows and filters them in Rust.
+- Scenarios: member rows for the checkbox picker. The index counts all
+  membership rows once.
 
 An unauthorized error is turned into a redirect to `/sessions/new` with a
 flash. Other errors keep their status.

@@ -42,7 +42,12 @@ impl Controller for AgentLogsController {
         if let Some(agent_id) = filter {
             query = query.where_eq("agent_id", agent_id);
         }
-        let logs = query.order_desc("created_at").limit(50).all().await?;
+        let logs = query
+            .order_desc("created_at")
+            .order_desc("id")
+            .limit(50)
+            .all()
+            .await?;
 
         let names: HashMap<i64, String> = agents
             .iter()
