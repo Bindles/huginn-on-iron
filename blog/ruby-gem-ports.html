@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruby gem ports: ten focused ports from forty candidates — Build log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="index.html">Build <span>log</span></a>
+      <nav>
+        <a href="../README.md">Workspace</a>
+        <a href="../APPS.md">App map</a>
+        <a href="../huginn/README.md">Huginn</a>
+        <a href="../lobsters/README.md">Lobsters</a>
+        <a href="../solidus/README.md">Solidus</a>
+        <a href="../gem-ports/README.md">Gem ports</a>
+        <a href="../api-probe/README.md">API probe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="back"><a href="index.html">← All posts</a></p>
+    <p class="kicker">2026-12-18 · Ruby gems · library ports</p>
+    <h1>Ruby gem ports: ten focused ports from forty candidates</h1>
+    <p class="lede">Forty Ruby gems were checked through GitHub and added to the
+      map. Ten of them now have focused clean-room Rust ports in the new
+      <code>gem-ports/</code> crate, with 48 tests and documented limits.</p>
+    <p class="meta">Status: 10 focused ports · 48 tests · 40-gem registry ·
+      <a href="2026-12-18-ruby-gem-ports.md">Markdown source</a></p>
+
+    <h2>What was built</h2>
+    <p>The workspace map had three Ruby web apps: Huginn, Lobsters and Solidus.
+      This milestone adds a fourth track: Ruby gems. The new
+      <a href="../docs/port-specs/ruby-gem-candidates.md">candidate registry</a>
+      lists 40 gems that were not on the map. Each GitHub repository was
+      checked through the GitHub API on 2026-12-18 for its canonical path,
+      licence and area. The same 40 rows are in the
+      <a href="../APPS.md">app map</a>.</p>
+    <p>Ten gems now have focused clean-room Rust ports in the new
+      <code>gem-ports/</code> crate (library name <code>gemports</code>). The
+      crate has no third-party dependencies, no binary, no database and no
+      network code.</p>
+
+    <h2>The ten ports</h2>
+    <ul>
+      <li><strong>FriendlyId</strong> (<code>friendly_id</code>): ASCII slug
+        parameterization, common Latin transliteration, case-insensitive
+        uniqueness and numeric suffixes.</li>
+      <li><strong>Pagy</strong> (<code>pagy</code>): validated page metadata,
+        offsets, counters, next and previous pages, overflow errors and
+        compact page series with gap slots.</li>
+      <li><strong>AASM</strong> (<code>aasm</code>): named events, multiple
+        source states, guarded transitions, history entries and allowed-event
+        queries.</li>
+      <li><strong>Rack::Attack</strong> (<code>rack_attack</code>): safelist,
+        blocklist and per-IP fixed-window throttles with a caller-supplied
+        clock and <code>retry_after_secs</code>.</li>
+      <li><strong>Dentaku</strong> (<code>dentaku</code>): arithmetic,
+        comparisons, boolean logic, variables, unary operators and built-in
+        math functions with typed errors.</li>
+      <li><strong>http_accept_language</strong>: <code>Accept-Language</code>
+        parsing, quality sorting and exact, prefix, primary-language and
+        wildcard matching.</li>
+      <li><strong>Marcel</strong> (<code>marcel</code>): MIME detection from
+        magic bytes, filename extension, declared type and
+        <code>application/octet-stream</code> fallback.</li>
+      <li><strong>Diff::LCS</strong> (<code>diff_lcs</code>): LCS length,
+        element-level change scripts and unified diff hunks with context.</li>
+      <li><strong>Redcarpet</strong> (<code>redcarpet</code>): a safe Markdown
+        subset with headings, paragraphs, fenced code, blockquotes, simple
+        lists, emphasis, code spans, links and images. Raw HTML is escaped and
+        unsafe URL schemes are rejected.</li>
+      <li><strong>Rinku</strong> (<code>rinku</code>): URL and email autolinking
+        in trusted HTML, preserving existing tags and skipping anchors, code,
+        pre, script, style, textarea, kbd and tt content, plus HTML-escaping
+        <code>auto_link_plain</code> functions for untrusted plain text.</li>
+    </ul>
+    <p>The registry marks the other 30 gems as candidates. They cover
+      authentication, authorization, background jobs, HTTP clients, HTML
+      parsing, templates, testing, static analysis, web frameworks, servers,
+      search and database tools. Brakeman is listed as a candidate only: its
+      Brakeman Public Use License is non-commercial. Sidekiq is LGPL-3.0.</p>
+
+    <h2>What the checks show</h2>
+    <p>On 2026-12-18, with target folder <code>D:/huginn-target</code>:</p>
+    <ul>
+      <li><strong>48 tests pass</strong> in <code>gem-ports/</code>: between
+        four and six unit tests for each of the ten modules.</li>
+      <li><code>cargo fmt --check</code> passes.</li>
+      <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
+      <li>The tests use only pure Rust inputs. They need no Ruby runtime,
+        network access or fixture files.</li>
+    </ul>
+
+    <h2>Limits and unproven items</h2>
+    <ul>
+      <li><strong>Focused, not full parity.</strong> Each module's README
+        section, architecture note and test guide list what is missing.</li>
+      <li><strong>No Ruby differential tests.</strong> There is no fuzz or
+        property testing and no performance benchmark.</li>
+      <li><strong>Markdown subset.</strong> <code>redcarpet</code> has no
+        tables, footnotes, setext headings, nested lists, reference links or
+        autolinks. Its HTML output is always escaped, link URLs allow balanced
+        parentheses, underscores respect word boundaries, and nested inline
+        or blockquote content is capped at 32 levels.</li>
+      <li><strong>Two Rinku contracts.</strong> The HTML-preserving
+        <code>auto_link</code> functions copy existing tags verbatim, including
+        script tags, and assume trusted HTML. Use <code>auto_link_plain</code>
+        or <code>auto_link_plain_all</code> for untrusted plain text; those
+        escape all HTML.</li>
+      <li><strong>In-memory throttles.</strong> <code>rack_attack</code> keeps
+        throttle buckets in memory only; it is not Rack middleware and has no
+        shared store.</li>
+      <li><strong>No consumer app yet.</strong> No web app uses the crate yet.
+        No browser check applies because the crate renders no UI.</li>
+      <li><strong>Candidates are unbuilt.</strong> The 30 candidate gems have
+        no code; the registry is a researched plan.</li>
+    </ul>
+
+    <h2>Read next</h2>
+    <ul>
+      <li><a href="../gem-ports/README.md">Gem ports README</a></li>
+      <li><a href="../gem-ports/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="../gem-ports/docs/OPERATIONS.md">Operations</a></li>
+      <li><a href="../gem-ports/docs/TESTING.md">Testing</a></li>
+      <li><a href="../docs/port-specs/ruby-gem-candidates.md">Ruby gem candidate registry</a></li>
+      <li><a href="../APPS.md">App and contribution map</a></li>
+    </ul>
+  </main>
+
+  <footer class="wrap">
+    <a href="index.html">Build log</a>
+    <a href="../README.md">Workspace README</a>
+    <a href="../APPS.md">App map</a>
+  </footer>
+</body>
+</html>

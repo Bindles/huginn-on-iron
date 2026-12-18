@@ -24,6 +24,7 @@ architecture notes, operations notes, tests and blog post.
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Link aggregator web app | **Complete first port** — 17 tests (10 unit, 7 app); see [Testing](lobsters/docs/TESTING.md) | Lobsters, BSD-3 | [`lobsters/`](lobsters/) | [`README`](lobsters/README.md) | [Architecture](lobsters/docs/ARCHITECTURE.md) · [Operations](lobsters/docs/OPERATIONS.md) · [Tests](lobsters/docs/TESTING.md) · [Spec](docs/port-specs/lobsters.md) | [Post](blog/lobsters-on-iron.html) · [Source](blog/2026-12-18-lobsters-on-iron.md) | 2026-12-18 |
 | **Solidus port** | Storefront web app | **Working core** — catalog, cart, promotions, checkout, orders, admin skeleton; 17 tests (8 unit, 9 app); mail and admin gaps listed | Solidus, BSD-3 | [`solidus/`](solidus/) | [`README`](solidus/README.md) | [Architecture](solidus/docs/ARCHITECTURE.md) · [Operations](solidus/docs/OPERATIONS.md) · [Tests](solidus/docs/TESTING.md) · [Spec](docs/port-specs/solidus.md) | [Post](blog/solidus-on-iron.html) · [Source](blog/2026-12-18-solidus-on-iron.md) | 2026-12-18 |
+| **Ruby gem ports** | Ten focused Rust library gem ports | **Focused ports** — 48 tests; see [Testing](gem-ports/docs/TESTING.md) | 10 Ruby gems, see [gem map](#ruby-gem-port-map) | [`gem-ports/`](gem-ports/) | [`README`](gem-ports/README.md) | [Architecture](gem-ports/docs/ARCHITECTURE.md) · [Operations](gem-ports/docs/OPERATIONS.md) · [Tests](gem-ports/docs/TESTING.md) · [Candidates](docs/port-specs/ruby-gem-candidates.md) | [Post](blog/ruby-gem-ports.html) · [Source](blog/2026-12-18-ruby-gem-ports.md) | 2026-12-18 |
 
 ## Repository and dependency state
 
@@ -41,7 +42,7 @@ architecture notes, operations notes, tests and blog post.
 - Runtime data is not committed: `huginn/db/`, `huginn/storage/`,
   `api-probe/tmp/`, every `target/` folder and `.freebuff/`.
 - Each app crate commits its `Cargo.lock` (`huginn/`, `lobsters/`, `solidus/`,
-  `api-probe/`) so the dependency graph is reproducible.
+  `gem-ports/`, `api-probe/`) so the dependency graph is reproducible.
 
 ## Documentation registry
 
@@ -53,6 +54,7 @@ architecture notes, operations notes, tests and blog post.
 | [`docs/port-specs/huginn.md`](docs/port-specs/huginn.md) | Huginn behaviour specification | Implemented |
 | [`docs/port-specs/lobsters.md`](docs/port-specs/lobsters.md) | Lobsters behaviour specification | Implemented |
 | [`docs/port-specs/solidus.md`](docs/port-specs/solidus.md) | Solidus behaviour specification | Working core |
+| [`docs/port-specs/ruby-gem-candidates.md`](docs/port-specs/ruby-gem-candidates.md) | 40 Ruby gem port candidates and licence notes | Current |
 | [`docs/port-specs/API-PROBE.md`](docs/port-specs/API-PROBE.md) | Framework API evidence | Reference |
 | [`api-probe/README.md`](api-probe/README.md) | iron API reference harness, coverage and limits | Current |
 | [`huginn/README.md`](huginn/README.md) | App quick start and overview | Current |
@@ -68,8 +70,63 @@ architecture notes, operations notes, tests and blog post.
 | [`solidus/docs/ARCHITECTURE.md`](solidus/docs/ARCHITECTURE.md) | Solidus state, totals and data model | Current |
 | [`solidus/docs/OPERATIONS.md`](solidus/docs/OPERATIONS.md) | Solidus run, shop, admin, recover | Current |
 | [`solidus/docs/TESTING.md`](solidus/docs/TESTING.md) | Solidus test coverage and commands | Current |
+| [`gem-ports/README.md`](gem-ports/README.md) | Ten Ruby gem ports: modules and limits | Current |
+| [`gem-ports/docs/ARCHITECTURE.md`](gem-ports/docs/ARCHITECTURE.md) | Gem port module design and data flow | Current |
+| [`gem-ports/docs/OPERATIONS.md`](gem-ports/docs/OPERATIONS.md) | Gem port build, use and state limits | Current |
+| [`gem-ports/docs/TESTING.md`](gem-ports/docs/TESTING.md) | Gem port test coverage and gaps | Current |
 | [`blog/index.html`](blog/index.html) | Browsable build log | Current |
 | [`blog/README.md`](blog/README.md) | Blog source index and format | Current |
+
+## Ruby gem port map
+
+Forty Ruby gems not already in this map, verified on GitHub on 2026-12-18.
+The first ten have focused Rust ports in [`gem-ports/`](gem-ports/README.md).
+The other 30 are candidates; see the
+[candidate registry](docs/port-specs/ruby-gem-candidates.md) for methods and
+licence notes.
+
+| # | Gem | Licence | Area | Status |
+|---:|---|---|---|---|
+| 1 | [FriendlyId](https://github.com/norman/friendly_id) | MIT | Slugs and permalinks | [Ported](gem-ports/src/friendly_id.rs) |
+| 2 | [Pagy](https://github.com/ddnexus/pagy) | MIT | Pagination | [Ported](gem-ports/src/pagy.rs) |
+| 3 | [AASM](https://github.com/aasm/aasm) | MIT | State machines | [Ported](gem-ports/src/aasm.rs) |
+| 4 | [Rack::Attack](https://github.com/rack/rack-attack) | MIT | Request blocking and throttling | [Ported](gem-ports/src/rack_attack.rs) |
+| 5 | [Dentaku](https://github.com/rubysolo/dentaku) | MIT | Formula parser and evaluator | [Ported](gem-ports/src/dentaku.rs) |
+| 6 | [http_accept_language](https://github.com/iain/http_accept_language) | MIT (gemspec) | Locale negotiation | [Ported](gem-ports/src/http_accept_language.rs) |
+| 7 | [Marcel](https://github.com/rails/marcel) | Apache-2.0 | MIME detection | [Ported](gem-ports/src/marcel.rs) |
+| 8 | [Diff::LCS](https://github.com/halostatue/diff-lcs) | MIT / Artistic-1.0-Perl / GPL-2.0-or-later | Sequence and text diff | [Ported](gem-ports/src/diff_lcs.rs) |
+| 9 | [Redcarpet](https://github.com/vmg/redcarpet) | MIT | Markdown | [Ported](gem-ports/src/redcarpet.rs) |
+| 10 | [Rinku](https://github.com/vmg/rinku) | ISC | Autolinking | [Ported](gem-ports/src/rinku.rs) |
+| 11 | [Devise](https://github.com/heartcombo/devise) | MIT | Authentication | Candidate |
+| 12 | [Pundit](https://github.com/varvet/pundit) | MIT | Authorization | Candidate |
+| 13 | [CanCanCan](https://github.com/coorasse/cancancan) | MIT | Authorization | Candidate |
+| 14 | [Sidekiq](https://github.com/sidekiq/sidekiq) | LGPL-3.0 | Background jobs | Candidate |
+| 15 | [Resque](https://github.com/resque/resque) | MIT | Background jobs | Candidate |
+| 16 | [Faraday](https://github.com/lostisland/faraday) | MIT | HTTP client | Candidate |
+| 17 | [HTTParty](https://github.com/jnunemaker/httparty) | MIT | HTTP client | Candidate |
+| 18 | [Nokogiri](https://github.com/sparklemotion/nokogiri) | MIT | HTML/XML parsing | Candidate |
+| 19 | [Kramdown](https://github.com/gettalong/kramdown) | MIT | Markdown | Candidate |
+| 20 | [Rouge](https://github.com/rouge-ruby/rouge) | MIT | Syntax highlighting | Candidate |
+| 21 | [Liquid](https://github.com/Shopify/liquid) | MIT | Templates | Candidate |
+| 22 | [Slim](https://github.com/slim-template/slim) | MIT | Templates | Candidate |
+| 23 | [Haml](https://github.com/haml/haml) | MIT | Templates | Candidate |
+| 24 | [Minitest](https://github.com/minitest/minitest) | MIT (README) | Testing | Candidate |
+| 25 | [FactoryBot](https://github.com/thoughtbot/factory_bot) | MIT | Test data | Candidate |
+| 26 | [RuboCop](https://github.com/rubocop/rubocop) | MIT | Static analysis | Candidate |
+| 27 | [Brakeman](https://github.com/presidentbeef/brakeman) | Custom: Brakeman Public Use License | Security scanning | Candidate (non-commercial licence) |
+| 28 | [Puma](https://github.com/puma/puma) | BSD-3-Clause | App server | Candidate |
+| 29 | [Sinatra](https://github.com/sinatra/sinatra) | MIT | Web framework | Candidate |
+| 30 | [Rack](https://github.com/rack/rack) | MIT | Web server interface | Candidate |
+| 31 | [Roda](https://github.com/jeremyevans/roda) | MIT | Routing toolkit | Candidate |
+| 32 | [Hanami](https://github.com/hanami/hanami) | MIT | Web framework | Candidate |
+| 33 | [Grape](https://github.com/ruby-grape/grape) | MIT | REST APIs | Candidate |
+| 34 | [Thor](https://github.com/rails/thor) | MIT | CLI toolkit | Candidate |
+| 35 | [Jekyll](https://github.com/jekyll/jekyll) | MIT | Static site generator | Candidate |
+| 36 | [Kaminari](https://github.com/kaminari/kaminari) | MIT | Pagination | Candidate |
+| 37 | [Ransack](https://github.com/activerecord-hackery/ransack) | MIT | Search and sorting | Candidate |
+| 38 | [PaperTrail](https://github.com/paper-trail-gem/paper_trail) | MIT | Audit history | Candidate |
+| 39 | [Sequel](https://github.com/jeremyevans/sequel) | MIT | Database toolkit | Candidate |
+| 40 | [Money](https://github.com/RubyMoney/money) | MIT | Money and currency | Candidate |
 
 ## Contribution log
 
@@ -106,6 +163,11 @@ Minimum documentation for each new app:
 
 ## Known gaps across the workspace
 
+- The Ruby gem ports are focused library ports, not full parity with their
+  gems. Each module documents its gaps in [`gem-ports/README.md`](gem-ports/README.md).
+  The other 30 candidates in the
+  [candidate registry](docs/port-specs/ruby-gem-candidates.md) have no code.
+  Brakeman is listed as a candidate only because its licence is non-commercial.
 - Solidus is a working core, not full parity yet: no order confirmation
   e-mail, billing copies shipping, no admin promotion UI, new variants get no
   option values, order state changes only cancel open orders, no refunds or

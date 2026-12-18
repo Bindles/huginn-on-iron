@@ -89,3 +89,12 @@ core** in [`solidus/`](../../solidus) (package `storefront`) with 17 tests
 checkout, orders and an admin skeleton; order confirmation mail and some admin
 features remain open. See the [Solidus README](../../solidus/README.md) and
 [Solidus spec](solidus.md).
+
+## Ruby gem ports
+
+A second, smaller track ports focused behaviour from Ruby gems as the
+`gemports` library in [`gem-ports/`](../../gem-ports/README.md). The research
+registry of 40 gems with GitHub links, licences and port notes is
+[`ruby-gem-candidates.md`](ruby-gem-candidates.md). Ten gems are ported with 48
+tests, fmt and clippy clean; 30 remain candidates; Brakeman is listed as a
+non-commercial-licence candidate only.

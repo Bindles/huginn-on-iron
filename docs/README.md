@@ -17,6 +17,7 @@ This folder holds the clean-room specifications and shared project notes.
 | [port-specs/huginn.md](port-specs/huginn.md) | Huginn | Implemented |
 | [port-specs/lobsters.md](port-specs/lobsters.md) | Lobsters | Implemented |
 | [port-specs/solidus.md](port-specs/solidus.md) | Solidus | Working core |
+| [port-specs/ruby-gem-candidates.md](port-specs/ruby-gem-candidates.md) | 40 Ruby gem port candidates | Current |
 | [port-specs/API-PROBE.md](port-specs/API-PROBE.md) | Framework API probe | Reference |
 
 ## App documentation
@@ -44,6 +45,14 @@ Detailed documents live with each app.
 - [Architecture](../solidus/docs/ARCHITECTURE.md)
 - [Operations](../solidus/docs/OPERATIONS.md)
 - [Testing](../solidus/docs/TESTING.md)
+
+**Ruby gem ports:**
+
+- [Gem ports README](../gem-ports/README.md)
+- [Architecture](../gem-ports/docs/ARCHITECTURE.md)
+- [Operations](../gem-ports/docs/OPERATIONS.md)
+- [Testing](../gem-ports/docs/TESTING.md)
+- [Candidate registry](port-specs/ruby-gem-candidates.md)
 
 **Reference:**
 

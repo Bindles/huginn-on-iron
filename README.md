@@ -2,7 +2,8 @@
 
 This workspace holds clean-room ports of Ruby web apps to
 [`iron`](https://github.com/Bindles/iron), the Rust web framework in
-`vendor/iron`. It has four code projects:
+`vendor/iron`, plus focused Rust library ports of Ruby gems. It has five code
+projects:
 
 - **Huginn on iron** — a working agent-automation app with a scheduler, event
   pipeline and browser UI.
@@ -11,6 +12,9 @@ This workspace holds clean-room ports of Ruby web apps to
 - **Solidus on iron** — a working storefront core: catalog, cart, promotions,
   checkout, orders and admin. Order mail and some admin features are still
   open.
+- **Ruby gem ports** — ten focused Rust library ports of Ruby gems: FriendlyId,
+  Pagy, AASM, Rack::Attack, Dentaku, http_accept_language, Marcel, Diff::LCS,
+  Redcarpet and Rinku. A candidate registry lists 40 gems checked on GitHub.
 - **iron API probe** — a tested reference harness for Rust developers who build
   on `iron`, with the framework corrections the ports depend on.
 
@@ -22,6 +26,8 @@ This workspace holds clean-room ports of Ruby web apps to
 | Run the finished Huginn app | [`huginn/README.md`](huginn/README.md) |
 | Run the Lobsters port | [`lobsters/README.md`](lobsters/README.md) |
 | Run the Solidus storefront core | [`solidus/README.md`](solidus/README.md) |
+| Inspect the Ruby gem ports | [`gem-ports/README.md`](gem-ports/README.md) |
+| See 40 Ruby gem port candidates | [`docs/port-specs/ruby-gem-candidates.md`](docs/port-specs/ruby-gem-candidates.md) |
 | Use the iron API reference | [`api-probe/README.md`](api-probe/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
 | Read the build story | [`blog/index.html`](blog/index.html) (open it directly, or run `bun blog/serve.js`; Bun is optional) |
@@ -32,6 +38,7 @@ This workspace holds clean-room ports of Ruby web apps to
 | Check what Huginn tests prove | [`huginn/docs/TESTING.md`](huginn/docs/TESTING.md) |
 | Lobsters architecture, operations and tests | [`lobsters/docs/ARCHITECTURE.md`](lobsters/docs/ARCHITECTURE.md) · [Operations](lobsters/docs/OPERATIONS.md) · [Testing](lobsters/docs/TESTING.md) |
 | Solidus architecture, operations and tests | [`solidus/docs/ARCHITECTURE.md`](solidus/docs/ARCHITECTURE.md) · [Operations](solidus/docs/OPERATIONS.md) · [Testing](solidus/docs/TESTING.md) |
+| Ruby gem ports architecture, operations and tests | [`gem-ports/docs/ARCHITECTURE.md`](gem-ports/docs/ARCHITECTURE.md) · [Operations](gem-ports/docs/OPERATIONS.md) · [Testing](gem-ports/docs/TESTING.md) |
 
 ## The apps
 
@@ -92,6 +99,20 @@ The default database is `solidus/db/development.json`. Read
 [`solidus/README.md`](solidus/README.md) for routes, the demo promotion and
 known gaps.
 
+**Ruby gem ports** (`gem-ports/`, library `gemports`) are ten focused ports of
+Ruby gem behaviour in pure Rust: FriendlyId slugs, Pagy pagination, AASM state
+machines, Rack::Attack throttling, Dentaku formulas, Accept-Language matching,
+Marcel MIME detection, Diff::LCS diffs, a safe Redcarpet Markdown subset and
+Rinku autolinking. Each module lists its limits. Run the tests with:
+
+```sh
+cargo test --manifest-path gem-ports/Cargo.toml
+```
+
+The [Ruby gem candidate registry](docs/port-specs/ruby-gem-candidates.md) has
+40 gems checked through GitHub on 2026-12-18, with links and licences. Ten are
+ported; 30 remain candidates.
+
 Current verification (2026-12-18):
 
 - Huginn: 36 tests pass, including a real two-process scheduler and queue run
@@ -101,13 +122,15 @@ Current verification (2026-12-18):
   `cargo clippy --all-targets -- -D warnings` pass.
 - Solidus: 17 tests pass (8 unit, 9 app); `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass.
+- Ruby gem ports: 48 tests pass; `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass.
 - API probe: 17 tests pass; `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass (last checked 2026-12-09).
 - The blog and its linked documents serve from the workspace root.
 
-Huginn and the API probe were not re-run for the 2026-12-18 Lobsters/Solidus
-additions. The test guides are the canonical coverage records; this is a dated
-snapshot.
+Huginn and the API probe were not re-run for the 2026-12-18 Lobsters, Solidus
+and gem port additions. The test guides are the canonical coverage records;
+this is a dated snapshot.
 
 ## The reference harness
 
@@ -135,10 +158,11 @@ publishes nothing, and stays pinned to the same `vendor/iron` commit as Huginn.
 ├── blog/                     build logs and release notes
 ├── docs/
 │   ├── README.md             documentation index
-│   └── port-specs/           clean-room specs for Lobsters, Solidus, Huginn
+│   └── port-specs/           clean-room specs and gem candidate registry
 ├── huginn/                   completed Huginn port
 ├── lobsters/                 completed first Lobsters port
 ├── solidus/                  working Solidus storefront core
+├── gem-ports/                ten focused Ruby gem ports (library)
 ├── api-probe/                framework API verification harness
 └── vendor/iron/              iron submodule, pinned to one commit
 ```
@@ -170,19 +194,24 @@ git submodule update --init --recursive
 
 Huginn, Lobsters and Solidus are clean-room Rust implementations of the
 original apps' public behaviour. Huginn is MIT licensed; Lobsters and Solidus
-are BSD-3-Clause; `vendor/iron` keeps its own licence and history. No
-third-party service credentials are stored by these apps.
+are BSD-3-Clause; `vendor/iron` keeps its own licence and history. The
+`gem-ports/` modules are clean-room implementations of documented gem
+behaviour; their original gem licences are listed in
+[`gem-ports/README.md`](gem-ports/README.md) and the
+[candidate registry](docs/port-specs/ruby-gem-candidates.md). No third-party
+service credentials are stored by these projects.
 
 ## Tests for this workspace
 
-The app tests are in `huginn/`, `lobsters/` and `solidus/`, and the API probe
-tests are in `api-probe/`:
+The app tests are in `huginn/`, `lobsters/` and `solidus/`, the gem port tests
+are in `gem-ports/`, and the API probe tests are in `api-probe/`:
 
 ```sh
 export CARGO_TARGET_DIR=D:/huginn-target
 cargo test --manifest-path huginn/Cargo.toml
 cargo test --manifest-path lobsters/Cargo.toml
 cargo test --manifest-path solidus/Cargo.toml
+cargo test --manifest-path gem-ports/Cargo.toml
 cargo test --manifest-path api-probe/Cargo.toml
 ```
 
