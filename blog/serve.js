@@ -12,12 +12,16 @@ function isAllowed(relative) {
     relative === "/APPS.md" ||
     relative === "/huginn/README.md" ||
     relative === "/api-probe/README.md" ||
+    ((relative.startsWith("/api-probe/src/") ||
+      relative.startsWith("/api-probe/tests/")) &&
+      relative.endsWith(".rs")) ||
     (relative.startsWith("/docs/") && relative.endsWith(".md")) ||
     (relative.startsWith("/huginn/docs/") && relative.endsWith(".md"))
   );
 }
 
 const server = Bun.serve({
+  hostname: "127.0.0.1",
   port,
   fetch(request) {
     const pathname = decodeURIComponent(new URL(request.url).pathname);
@@ -29,9 +33,10 @@ const server = Bun.serve({
     if (target !== root && !target.startsWith(root + sep)) {
       return new Response("Not found", { status: 404 });
     }
-    const headers = target.endsWith(".md")
-      ? { "content-type": "text/plain; charset=utf-8" }
-      : undefined;
+    const headers =
+      target.endsWith(".md") || target.endsWith(".rs")
+        ? { "content-type": "text/plain; charset=utf-8" }
+        : undefined;
     return new Response(Bun.file(target), { headers });
   },
 });

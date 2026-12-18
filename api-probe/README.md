@@ -48,7 +48,7 @@ export CARGO_PROFILE_TEST_DEBUG=0
 | Schema | [`src/schema.rs`](src/schema.rs) | Creation plus add, change, rename, remove and drop operations |
 | Queries | [`src/queries.rs`](src/queries.rs) | Filters, ordering, paging, groups and associations against the memory adapter |
 | Controllers | [`src/controllers.rs`](src/controllers.rs) | Filters, strong params, nested rows, CSRF, redirects and flashes |
-| Views | [`src/helpers_view.rs`](src/helpers_view.rs), [`views/`](views/) | Layouts, partials, forms, URLs and the formatting helpers |
+| Views | [`src/helpers_view.rs`](src/helpers_view.rs), `views/` | Layouts, partials, forms, URLs and the formatting helpers |
 | Services | [`src/services.rs`](src/services.rs) | Jobs, mail, cable and storage crates, including their adapter limits |
 | Session surface | [`src/session_surface.rs`](src/session_surface.rs) | Session and CSRF shapes used by the ports |
 | Tests | [`tests/probe.rs`](tests/probe.rs) | Runtime route methods, pager offsets, rollback, a request round trip, templates and the layer-5 crates |

@@ -43,14 +43,15 @@ cargo test --manifest-path huginn/Cargo.toml --test pipeline
 
 | Suite | Tests | File |
 |---|---:|---|
-| Unit tests | 23 | Modules in `src/` |
+| Unit tests | 24 | Modules in `src/` |
 | Action tests | 1 | `tests/actions.rs` |
 | App tests | 4 | `tests/app.rs` |
 | Pipeline tests | 6 | `tests/pipeline.rs` |
-| **Total** | **34** | |
+| **Total** | **35** | |
 
 The unit count includes tests in:
 
+- `src/lib.rs` — first-run admin credentials need a valid pair.
 - `src/auth.rs` — hash and verify.
 - `src/migrations.rs` — all ten tables exist.
 - `src/models.rs` — option kinds, round trip, schedule edge cases.
