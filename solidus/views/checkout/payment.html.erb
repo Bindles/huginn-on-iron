@@ -1,0 +1,35 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Checkout</p>
+    <h1>Payment</h1>
+    <p class="lede">Step 3 of 4. This port uses a fake gateway that authorizes any 12+ digit card number.</p>
+  </div>
+</section>
+
+<%= render "/checkout/steps" %>
+
+<div class="checkout-layout">
+  <form method="post" action="/checkout/payment" class="panel stack">
+    <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+    <%= render "/shared/errors" %>
+
+    <label for="payment_card_name">
+      Name on card
+      <input id="payment_card_name" type="text" name="payment[card_name]" value="<%= @card_name %>" autocomplete="cc-name" required>
+    </label>
+    <label for="payment_card_number">
+      Card number
+      <input id="payment_card_number" type="text" name="payment[card_number]" placeholder="4242 4242 4242 4242" inputmode="numeric" autocomplete="cc-number" required>
+    </label>
+    <p class="hint">Test mode: no real payment network is contacted. The last four digits are stored, never the full number.</p>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Authorize payment and continue</button>
+      <a class="button ghost" href="/cart">Back to cart</a>
+    </div>
+  </form>
+
+  <aside class="panel totals-panel">
+    <%= render "/checkout/summary" %>
+  </aside>
+</div>

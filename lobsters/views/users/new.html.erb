@@ -1,0 +1,40 @@
+<section class="auth-wrap">
+  <div class="auth-card">
+    <p class="eyebrow">Join the discussion</p>
+    <h1>Create an account</h1>
+    <p class="lede">The first account becomes the admin and moderator for this install.</p>
+
+    <form method="post" action="/signup" class="stack auth-form">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <label for="user_username">
+        Username
+        <input id="user_username" type="text" name="user[username]" value="<%= @username %>" autocomplete="username" autofocus required>
+      </label>
+      <label for="user_email">
+        Email
+        <input id="user_email" type="email" name="user[email]" value="<%= @email %>" autocomplete="email" required>
+      </label>
+      <label for="user_password">
+        Password
+        <input id="user_password" type="password" name="user[password]" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label for="user_password_confirmation">
+        Confirm password
+        <input id="user_password_confirmation" type="password" name="user[password_confirmation]" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label for="invite_code">
+        Invitation code <span class="label-note">(optional)</span>
+        <input id="invite_code" type="text" name="invite_code" value="<%= @invite_code %>" placeholder="ABCD123456">
+      </label>
+      <button class="button" type="submit">Create account</button>
+    </form>
+
+    <% if @errors %>
+      <div class="auth-errors">
+        <%= render "/shared/errors" %>
+      </div>
+    <% end %>
+
+    <p class="hint auth-hint">Already have an account? <a href="/sessions/new">Sign in</a>.</p>
+  </div>
+</section>

@@ -1,0 +1,43 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Invitations</p>
+    <h1>Invite someone</h1>
+    <p class="lede">Create a code to share. A new account can enter it on the sign-up form.</p>
+  </div>
+</section>
+
+<form method="post" action="/invitations" class="filters">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <div class="filter-field search">
+    <label for="invitation_email">Email <span class="label-note">(optional)</span></label>
+    <input id="invitation_email" type="email" name="invitation[email]" placeholder="friend@example.com">
+  </div>
+  <button class="button" type="submit">Create invitation</button>
+</form>
+
+<% if @invitations.empty? %>
+  <section class="empty-state">
+    <h2>No invitations yet</h2>
+    <p>Create a code above and send the sign-up link to someone you trust.</p>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Code</th><th>Email</th><th>Inviter</th><th>Status</th><th>Created</th><th>Sign-up link</th></tr>
+      </thead>
+      <tbody>
+        <% @invitations.each do |invitation| %>
+          <tr>
+            <td><code><%= invitation.code %></code></td>
+            <td><%= invitation.email %></td>
+            <td><%= invitation.inviter %></td>
+            <td><span class="badge"><%= invitation.accepted_label %></span></td>
+            <td><%= invitation.created_ago %></td>
+            <td><a href="<%= invitation.signup_path %>"><%= invitation.signup_path %></a></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

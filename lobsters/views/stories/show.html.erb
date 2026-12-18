@@ -1,0 +1,127 @@
+<article class="panel story-show">
+  <div class="vote-box wide">
+    <span class="score"><%= @story.score %></span>
+    <span class="vote-label">points</span>
+    <% if @current_user %>
+      <% if @story.voted %>
+        <form class="inline" method="post" action="/stories/<%= @story.id %>/unvote">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="button ghost small" type="submit">Unvote</button>
+        </form>
+      <% else %>
+        <form class="inline" method="post" action="/stories/<%= @story.id %>/upvote">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="button small" type="submit">Upvote</button>
+        </form>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="story-main">
+    <h1>
+      <% if @story.has_url %>
+        <a href="<%= @story.url %>" rel="nofollow noopener"><%= @story.title %></a>
+        <span class="domain">(<%= @story.domain %>)</span>
+      <% else %>
+        <%= @story.title %>
+        <span class="badge">text post</span>
+      <% end %>
+    </h1>
+    <p class="meta">
+      by <a href="/users/<%= @story.author_id %>"><%= @story.author %></a>
+      · <%= @story.created_ago %>
+      · <%= pluralize(@story.score, "point") %>
+      · <%= pluralize(@story.comments_count, "comment") %>
+    </p>
+
+    <% if @story.is_moderated %>
+      <p class="flash alert">A moderator removed this story from public lists.</p>
+    <% end %>
+
+    <% if @story.description %>
+      <% if @story.description != "" %>
+        <div class="prose story-description"><%= @story.description %></div>
+      <% end %>
+    <% end %>
+
+    <% if @story.tags.len > 0 %>
+      <p class="tag-row">
+        <% @story.tags.each do |tag| %>
+          <a class="tag" href="/stories?tag=<%= tag.name %>">#<%= tag.name %></a>
+        <% end %>
+      </p>
+    <% end %>
+
+    <div class="story-actions">
+      <% if @current_user %>
+        <% if @story.saved %>
+          <form class="inline" method="post" action="/stories/<%= @story.id %>/unsave">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="button ghost small" type="submit">Unsave</button>
+          </form>
+        <% else %>
+          <form class="inline" method="post" action="/stories/<%= @story.id %>/save">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="button ghost small" type="submit">Save story</button>
+          </form>
+        <% end %>
+        <% if @story.can_edit %>
+          <a class="button ghost small" href="/stories/<%= @story.id %>/edit">Edit</a>
+          <form class="inline" method="post" action="/stories/<%= @story.id %>" onsubmit="return confirm('Delete this story and all comments?')">
+            <input type="hidden" name="_method" value="delete">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="button ghost small danger-text" type="submit">Delete</button>
+          </form>
+        <% end %>
+        <details class="inline-details">
+          <summary>Flag story</summary>
+          <form method="post" action="/stories/<%= @story.id %>/flag" class="inline-form">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <input type="text" name="reason" placeholder="Why should a moderator look?">
+            <button class="button ghost small" type="submit">Flag</button>
+          </form>
+        </details>
+      <% else %>
+        <a class="button small" href="/sessions/new">Sign in to vote, save or comment</a>
+        <a class="button ghost small" href="/signup">Create an account</a>
+      <% end %>
+    </div>
+  </div>
+</article>
+
+<section class="comments-section">
+  <div class="section-head">
+    <h2><%= pluralize(@comment_count, "comment") %></h2>
+  </div>
+
+  <% if @current_user %>
+    <form method="post" action="/stories/<%= @story.id %>/comments" class="stack comment-form">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <%= render "/shared/errors" %>
+      <label for="comment_body">
+        Add a comment
+        <textarea id="comment_body" name="comment[body]" rows="4" placeholder="Write a clear reply..." required></textarea>
+      </label>
+      <div class="form-actions">
+        <button class="button" type="submit">Post comment</button>
+      </div>
+    </form>
+  <% else %>
+    <p class="panel muted"><a href="/sessions/new">Sign in</a> to join the discussion.</p>
+  <% end %>
+
+  <% if @comment_tree.empty? %>
+    <section class="empty-state">
+      <h2>No comments yet</h2>
+      <p>Start the thread. Plain text is kept as written and newlines are preserved.</p>
+    </section>
+  <% else %>
+    <div class="comment-tree">
+      <% @comment_tree.each do |comment| %>
+        <%= render "/comments/comment", comment: comment %>
+      <% end %>
+    </div>
+  <% end %>
+</section>
+
+<p class="back-link"><a href="/stories">← All stories</a></p>

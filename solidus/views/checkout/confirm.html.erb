@@ -1,0 +1,52 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Checkout</p>
+    <h1><% if @is_final %>Confirm and place order<% else %>Review your order<% end %></h1>
+    <p class="lede"><% if @is_final %>Step 4 of 4. Placing the order decrements stock and clears the cart.<% else %>Step 3 of 4 is complete. Continue to lock the order for confirmation.<% end %></p>
+  </div>
+</section>
+
+<%= render "/checkout/steps" %>
+
+<div class="checkout-layout">
+  <div class="panel stack">
+    <%= render "/shared/errors" %>
+
+    <h2>Ship to</h2>
+    <% @order_summary.addresses.each do |address| %>
+      <% if address.kind == "shipping" %>
+        <p class="prose"><%= address.lines %></p>
+      <% end %>
+    <% end %>
+
+    <% if @order_summary.shipment %>
+      <h2>Delivery</h2>
+      <p><%= @order_summary.shipment.method %> — <%= @order_summary.shipment.cost_formatted %> (<%= pluralize(@order_summary.shipment.estimated_days, "day") %>)</p>
+    <% end %>
+
+    <% if @order_summary.payments.len > 0 %>
+      <h2>Payment</h2>
+      <% @order_summary.payments.each do |payment| %>
+        <p>Card ending <%= payment.last4 %> — <%= payment.amount_formatted %> <span class="badge"><%= payment.state %></span></p>
+      <% end %>
+    <% end %>
+
+    <% if @is_final %>
+      <form method="post" action="/checkout/complete" class="inline-form">
+        <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+        <button class="button" type="submit">Place order</button>
+        <a class="button ghost" href="/cart">Back to cart</a>
+      </form>
+    <% else %>
+      <form method="post" action="/checkout/confirm" class="inline-form">
+        <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+        <button class="button" type="submit">Continue to confirmation</button>
+        <a class="button ghost" href="/cart">Back to cart</a>
+      </form>
+    <% end %>
+  </div>
+
+  <aside class="panel totals-panel">
+    <%= render "/checkout/summary" %>
+  </aside>
+</div>

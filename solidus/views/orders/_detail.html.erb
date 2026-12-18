@@ -1,0 +1,71 @@
+<div class="order-detail">
+  <section class="panel">
+    <div class="section-head">
+      <h2>Items</h2>
+      <span class="badge"><%= @order.state_label %></span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Product</th><th>Option</th><th>Qty</th><th>Unit</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          <% @order.lines.each do |line| %>
+            <tr>
+              <td>
+                <a class="row-title" href="<%= line.product_path %>"><%= line.product_name %></a>
+                <span class="row-sub">SKU <%= line.sku %></span>
+              </td>
+              <td><%= line.variant_label %></td>
+              <td><%= line.quantity %></td>
+              <td><%= line.unit_price_formatted %></td>
+              <td><%= line.line_total_formatted %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <dl class="totals order-totals">
+      <div><dt>Items</dt><dd><%= @order.totals.item %></dd></div>
+      <% if @order.adjustments.len > 0 %>
+        <% @order.adjustments.each do |adjustment| %>
+          <div><dt><%= adjustment.label %></dt><dd><%= adjustment.amount_formatted %></dd></div>
+        <% end %>
+      <% end %>
+      <div><dt>Shipping</dt><dd><%= @order.totals.ship %></dd></div>
+      <div><dt>Tax</dt><dd><%= @order.totals.tax %></dd></div>
+      <div class="grand"><dt>Total</dt><dd><%= @order.totals.grand %></dd></div>
+    </dl>
+  </section>
+
+  <div class="order-split">
+    <section class="panel">
+      <h2>Addresses</h2>
+      <% if @order.addresses.empty? %>
+        <p class="muted">No addresses saved.</p>
+      <% else %>
+        <% @order.addresses.each do |address| %>
+          <h3><%= address.kind_label %></h3>
+          <p class="prose"><%= address.lines %></p>
+        <% end %>
+      <% end %>
+    </section>
+
+    <section class="panel">
+      <h2>Payment and delivery</h2>
+      <% if @order.shipment %>
+        <p><strong>Delivery:</strong> <%= @order.shipment.method %> — <%= @order.shipment.cost_formatted %> (<%= pluralize(@order.shipment.estimated_days, "day") %>)</p>
+      <% else %>
+        <p class="muted">No shipping method selected.</p>
+      <% end %>
+      <% if @order.payments.len > 0 %>
+        <% @order.payments.each do |payment| %>
+          <p><strong>Payment:</strong> card ending <%= payment.last4 %> — <%= payment.amount_formatted %> <span class="badge"><%= payment.state %></span></p>
+          <p class="hint">Transaction <%= payment.transaction_id %></p>
+        <% end %>
+      <% else %>
+        <p class="muted">No payment recorded.</p>
+      <% end %>
+    </section>
+  </div>
+</div>

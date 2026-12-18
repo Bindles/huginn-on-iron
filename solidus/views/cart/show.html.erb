@@ -1,0 +1,91 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Cart</p>
+    <h1>Your cart</h1>
+    <p class="lede">Quantities, stock and promotions update before checkout.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/products">Continue shopping</a>
+  </div>
+</section>
+
+<%= render "/shared/errors" %>
+
+<% if @cart.empty %>
+  <section class="empty-state">
+    <h2>Your cart is empty</h2>
+    <p>Add a product from the catalog to start an order.</p>
+    <a class="button" href="/products">Browse products</a>
+  </section>
+<% else %>
+  <div class="checkout-layout">
+    <div class="stack">
+      <div class="panel">
+        <h2>Items (<%= @cart.item_count %>)</h2>
+        <div class="cart-lines">
+          <% @cart.lines.each do |line| %>
+            <article class="cart-line">
+              <div class="cart-line-main">
+                <h3><a href="<%= line.product_path %>"><%= line.product_name %></a></h3>
+                <p class="meta"><%= line.variant_label %> · SKU <%= line.sku %></p>
+                <p class="price"><%= line.unit_price_formatted %> each</p>
+              </div>
+              <div class="cart-line-actions">
+                <form method="post" action="/cart/items/<%= line.id %>" class="inline-form">
+                  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                  <label class="qty-label" for="line_qty_<%= line.id %>">Qty</label>
+                  <input id="line_qty_<%= line.id %>" type="number" name="quantity" value="<%= line.quantity %>" min="1" class="qty-input">
+                  <button class="button ghost small" type="submit">Update</button>
+                </form>
+                <p class="line-total"><%= line.line_total_formatted %></p>
+                <form method="post" action="/cart/items/<%= line.id %>/remove" class="inline">
+                  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                  <button class="link danger" type="submit">Remove</button>
+                </form>
+              </div>
+            </article>
+          <% end %>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Promotion code</h2>
+        <% if @promotion %>
+          <p class="promo-applied">
+            <strong><%= @promotion.code %></strong> — <%= @promotion.label %>
+            (<%= @promotion.amount_formatted %>).
+          </p>
+          <form method="post" action="/cart/promo_remove" class="inline">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="button ghost small" type="submit">Remove promotion</button>
+          </form>
+        <% else %>
+          <form method="post" action="/cart/promo" class="filters search-form">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <div class="filter-field">
+              <label for="promo_code">Code</label>
+              <input id="promo_code" type="text" name="code" placeholder="WELCOME10">
+            </div>
+            <button class="button" type="submit">Apply code</button>
+          </form>
+          <p class="hint">One code per order. Try <code>WELCOME10</code> on a fresh store.</p>
+        <% end %>
+      </div>
+    </div>
+
+    <aside class="panel totals-panel">
+      <h2>Order summary</h2>
+      <dl class="totals">
+        <div><dt>Items</dt><dd><%= @cart.totals.item %></dd></div>
+        <% if @promotion %>
+          <div><dt>Promotion</dt><dd><%= @cart.totals.promo %></dd></div>
+        <% end %>
+        <div><dt>Shipping</dt><dd><%= @cart.totals.ship %></dd></div>
+        <div><dt>Tax</dt><dd><%= @cart.totals.tax %></dd></div>
+        <div class="grand"><dt>Total</dt><dd><%= @cart.totals.grand %></dd></div>
+      </dl>
+      <p class="hint">Shipping and tax are calculated once you enter an address and choose delivery.</p>
+      <a class="button" href="/checkout">Continue to checkout</a>
+    </aside>
+  </div>
+<% end %>

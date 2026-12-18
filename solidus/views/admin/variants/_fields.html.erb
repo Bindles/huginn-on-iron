@@ -1,0 +1,31 @@
+<%= render "/shared/errors" %>
+
+<label for="variant_product_id">
+  Product
+  <select id="variant_product_id" name="variant[product_id]">
+    <% @products.each do |product| %>
+      <option value="<%= product.id %>" <% if @form_variant.product_id == product.id %>selected<% end %>><%= product.name %></option>
+    <% end %>
+  </select>
+</label>
+
+<label for="variant_sku">
+  SKU
+  <input id="variant_sku" type="text" name="variant[sku]" value="<%= @form_variant.sku %>" required>
+</label>
+
+<div class="form-grid">
+  <label for="variant_price">
+    Price <span class="label-note">(dollars, e.g. 19.95)</span>
+    <input id="variant_price" type="text" name="variant[price]" value="<%= @form_variant.price %>" required>
+  </label>
+  <label for="variant_stock_count">
+    Stock count
+    <input id="variant_stock_count" type="number" name="variant[stock_count]" value="<%= @form_variant.stock_count %>" min="0">
+  </label>
+</div>
+
+<label class="checkbox">
+  <input type="checkbox" name="variant[track_inventory]" value="1" <% if @form_variant.track_inventory %>checked<% end %>>
+  Track inventory
+</label>

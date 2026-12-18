@@ -4,6 +4,13 @@
 Rails, BSD-3-Clause). **Method:** clean-room — behaviour and data shape read
 from the running site and schema, Rust written fresh.
 
+**Status:** implemented in [`lobsters/`](../../lobsters) with 17 tests
+(10 unit, 7 app). The implementation and this file are kept in sync; the
+current documentation entry points are the [README](../../lobsters/README.md),
+[architecture](../../lobsters/docs/ARCHITECTURE.md),
+[operations](../../lobsters/docs/OPERATIONS.md) and
+[testing](../../lobsters/docs/TESTING.md) notes.
+
 **Why this one first:** every feature maps onto an API iron already has.
 Resources for stories, nested resources for comments, member routes for votes
 and flags, sessions for sign-in, CSRF on every mutation, a fixed helper set that
@@ -61,8 +68,11 @@ pub struct User {
 | `flags` | `user_id`, `story_id` (nullable), `comment_id` (nullable), `reason`, `created_at` | index `story_id`, index `comment_id` |
 | `invitations` | `code`, `inviter_id`, `email`, `created_at`, `accepted_at` | unique `code` |
 
-`short_id` is a short base-36 string derived from the id after insert (Lobsters
-does the same); a collision retries, and the unique index is the backstop.
+`short_id` is a short base-36-like string derived from the id after insert in
+the original (Lobsters does the same). The implementation allocates a random
+7-character code from a 36-character alphabet before insert, retries on a
+collision, and keeps the unique index as the backstop. URLs look the same; the
+code does not decode to the row id.
 
 ## Routes
 
@@ -198,7 +208,40 @@ cannot be registered. So the controller assigns `page`, `prev_page`,
 | P4 | saved stories, flags, moderator queue, invitations | flag → appears in queue → approve/remove removes it |
 | P5 | search, profile pages, settings, tag directory | search by title, edit settings, password change |
 
+All phases P0 to P5 are implemented. `cargo test --manifest-path lobsters/Cargo.toml`
+runs 10 unit tests and 7 app tests through `Application::call`; `cargo fmt
+--check` and `cargo clippy --all-targets -- -D warnings` pass (2026-12-18).
+
 Each phase ends with the framework's gate for its own crate:
 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test -p lobsters`,
 and an end-to-end test that drives the real pipeline (no mocks), as
 `examples/blog/tests/blog.rs` does.
+
+## Implementation notes
+
+- **Crate:** `lobsters/`, package `lobsters`. Commands: `cargo test --manifest-path lobsters/Cargo.toml`.
+- **Routes:** votes, saves, flags and sign-out are explicit `post` routes; method
+  override fields handle update and delete. `/s/:short_id` is a single GET route
+  rather than a `namespace` (which would add a literal `stories` segment).
+- **Views:** the story page renders the comment tree with a recursive partial;
+  depth is capped at 8 levels and deeper replies flatten under the last level.
+- **Hotness:** recomputed on story vote and on comment create; there is no
+  periodic recompute job.
+- **Moderation:** a removed story returns 404 to the public and stays viewable
+  to moderators and admins with a banner. Removing a story clears flags for the
+  story and its comments.
+- **Invitations:** codes are optional at sign-up and single-use. Any signed-in
+  user can create one; normal users see their own codes, admins see all.
+- **Not built:** hats, mail digests, Markdown, keyboard shortcuts, live preview,
+  sponsored stories, Twitter posting and the tag hotness moderation UI, as
+  listed above.
+
+## Verification status
+
+On 2026-12-18, 17 tests pass (10 unit, 7 app). The app tests cover sign-up,
+settings, sign-in/out, story submit/vote/save/tag/search/edit/delete, threaded
+comments with votes and soft delete, invitations, flags, the moderator queue,
+25-row paging with tied timestamps, public pages, redirects and 404s. SQLite
+schema creation and nullable unique vote indexes are unit-tested; the app tests
+use the in-memory adapter. The pages were not viewed in a browser during this
+milestone.

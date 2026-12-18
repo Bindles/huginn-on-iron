@@ -1,0 +1,67 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Storefront</p>
+    <h1><%= @heading %></h1>
+    <p class="lede"><%= @lede %></p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/cart">View cart</a>
+  </div>
+</section>
+
+<div class="catalog-bar">
+  <form method="get" action="/products/search" class="filters search-form">
+    <div class="filter-field">
+      <label for="q">Search products</label>
+      <input id="q" type="text" name="q" value="<% if @query != "" %><%= @query %><% end %>" placeholder="tee, hoodie, tote...">
+    </div>
+    <button class="button" type="submit">Search</button>
+  </form>
+  <% if @taxons.len > 0 %>
+    <nav class="taxon-nav">
+      <span class="label-note">Browse:</span>
+      <% @taxons.each do |taxon| %>
+        <a class="tag" href="<%= taxon.path %>"><%= taxon.name %></a>
+      <% end %>
+    </nav>
+  <% end %>
+</div>
+
+<% if @products.empty? %>
+  <section class="empty-state">
+    <h2>No products found</h2>
+    <% if @show_clear_search %>
+      <% if @query != "" %>
+        <p>No product matches <strong><%= @query %></strong>.</p>
+      <% else %>
+        <p>No product matches this search.</p>
+      <% end %>
+      <a class="button ghost" href="/products">Clear search</a>
+    <% else %>
+      <p>There are no products to show yet.</p>
+      <a class="button ghost" href="/products">All products</a>
+    <% end %>
+  </section>
+<% else %>
+  <p class="list-count"><%= pluralize(@product_count, "product") %>.</p>
+  <div class="product-grid">
+    <% @products.each do |product| %>
+      <article class="panel product-card">
+        <div class="product-card-top">
+          <h2><a href="<%= product.path %>"><%= product.name %></a></h2>
+          <% if product.in_stock %>
+            <span class="badge good">In stock</span>
+          <% else %>
+            <span class="badge">Out of stock</span>
+          <% end %>
+        </div>
+        <p class="product-desc"><%= product.description %></p>
+        <div class="product-card-foot">
+          <span class="price"><%= product.price_formatted %></span>
+          <a class="button small" href="<%= product.path %>">View product</a>
+        </div>
+      </article>
+    <% end %>
+  </div>
+  <%= render "/shared/pager" %>
+<% end %>

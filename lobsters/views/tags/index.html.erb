@@ -1,0 +1,28 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Directory</p>
+    <h1>Tags</h1>
+    <p class="lede"><%= pluralize(@tag_count, "tag") %> grouping stories across the site.</p>
+  </div>
+  <a class="button ghost" href="/stories/new">Submit a story</a>
+</section>
+
+<% if @tags.empty? %>
+  <section class="empty-state">
+    <h2>No tags yet</h2>
+    <p>Tags are created when a story is submitted with one.</p>
+  </section>
+<% else %>
+  <div class="tag-grid">
+    <% @tags.each do |tag| %>
+      <article class="panel tag-card">
+        <h2><a href="<%= tag.path %>">#<%= tag.name %></a></h2>
+        <p class="row-sub"><%= pluralize(tag.story_count, "story") %></p>
+        <% if tag.description %>
+          <p><%= tag.description %></p>
+        <% end %>
+        <p class="meta"><a href="<%= tag.stories_path %>">Browse stories tagged <%= tag.name %></a></p>
+      </article>
+    <% end %>
+  </div>
+<% end %>

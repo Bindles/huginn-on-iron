@@ -1,0 +1,24 @@
+<p class="back-link">
+  <% if @current_user %>
+    <a href="/orders">← All orders</a>
+  <% else %>
+    <a href="/products">← Continue shopping</a>
+  <% end %>
+</p>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Order</p>
+    <h1>Order <%= @order.number %></h1>
+    <p class="lede">Placed <%= @order.created_ago %> · <%= @order.email %> · <%= @order.total_formatted %></p>
+  </div>
+  <div class="head-actions">
+    <span class="badge"><%= @order.state_label %></span>
+  </div>
+</section>
+
+<% if @order.state == "complete" %>
+  <p class="flash notice">Thank you. This order is complete. Keep the order number <strong><%= @order.number %></strong> for your records.</p>
+<% end %>
+
+<%= render "/orders/detail" %>

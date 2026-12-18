@@ -1,0 +1,25 @@
+<p class="back-link"><a href="/admin/products">← All products</a></p>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Edit variant</h1>
+    <p class="lede">Change the SKU, price, stock count or inventory tracking.</p>
+  </div>
+</section>
+
+<form method="post" action="/admin/variants/<%= @form_variant.id %>" class="stack narrow-form">
+  <input type="hidden" name="_method" value="patch">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <%= render "/admin/variants/fields" %>
+  <div class="form-actions">
+    <button class="button" type="submit">Save variant</button>
+    <a class="button ghost" href="/admin/products">Cancel</a>
+  </div>
+</form>
+
+<form method="post" action="/admin/variants/<%= @form_variant.id %>" onsubmit="return confirm('Delete this variant?')">
+  <input type="hidden" name="_method" value="delete">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <button class="button danger small" type="submit">Delete variant</button>
+</form>

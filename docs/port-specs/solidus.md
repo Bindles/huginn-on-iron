@@ -5,6 +5,15 @@ fork of Spree 2.x). **Method:** clean-room. **Second in build order** because it
 is the only one of the three that needs money, order state and a multi-step
 checkout — the three things a Rails developer will judge hardest.
 
+**Status:** working core implemented in [`solidus/`](../../solidus) (package
+`storefront`) with 17 tests (8 unit, 9 app). Catalog, cart, promotions,
+checkout, orders and an admin skeleton work. Order confirmation e-mail,
+separate billing entry, admin promotion management and option-value editing
+for new variants are not built. See the [README](../../solidus/README.md),
+[architecture](../../solidus/docs/ARCHITECTURE.md),
+[operations](../../solidus/docs/OPERATIONS.md) and
+[testing](../../solidus/docs/TESTING.md) notes.
+
 ## Parity target
 
 Storefront catalog with taxons, product detail with variants and option types,
@@ -131,12 +140,12 @@ POST on a complete order redirects to the order instead of charging twice.
 
 **Transaction boundary.** iron's snapshot transaction copies the database, so
 checkout does **not** wrap five writes in one transaction on the file adapter.
-Instead each step is one row write, `complete` is ordered so the payment row is
-written before the order is marked complete, and a failure after the payment
-write leaves `state = Payment` with a payment row — recoverable by retrying
-`complete`, which skips the authorisation when a `payments` row already exists.
-This is stated in the app README as the port's one deliberate consistency
-trade-off.
+Instead each step is one row write. The payment row is written in the payment
+step, before confirm and complete. A failed `complete` leaves the order in its
+current state (`confirm`, or `payment` on the recovery path) with the
+authorized payment row. Retrying `complete` skips the authorisation when an
+authorized payment exists. This is stated in the app README as the port's one
+deliberate consistency trade-off.
 
 ## Controllers and view-models
 
@@ -186,5 +195,66 @@ helper whose semantics must be checked is a liability in a money path.
 | P4 | checkout: address → delivery → payment → confirm → complete, stock decrement | full checkout through `Application::call`, order row `complete`, stock reduced |
 | P5 | order history, confirmation mail, admin CRUD + order state | admin edits a product, order mail captured by `TestTransport`, state change audited |
 
+P0–P4 are implemented and covered by app tests. P5 is partial: order history,
+admin product/variant/stock/order management and order cancel are implemented;
+confirmation e-mail and a full audited order state history are not built. A
+fresh install also seeds a demo promotion `WELCOME10` (10%, limit 100), which
+the spec did not require.
+
 Gate per phase: `fmt`, `clippy -D warnings`, `cargo test -p storefront`, and the
 phase's end-to-end test through the real pipeline.
+
+## Implementation notes
+
+- **Crate:** `solidus/`, package and binary `storefront`. Commands:
+  `cargo test --manifest-path solidus/Cargo.toml` (or `cargo test -p storefront`).
+- **Routes:** the spec's `member_route` and `collection_route` helpers register
+  GET only in iron, so cart, promotion, checkout and admin mutations use
+  explicit `post` routes. Checkout step routes are
+  `/checkout/address`, `/delivery`, `/payment`, `/confirm`, `/complete`.
+- **Money:** integer cents, a `Money` type and `format_money`. Orders are
+  stored and displayed in USD in this slice even though the formatter knows
+  GBP, EUR and other codes.
+- **Tax:** flat per-country basis points (US 8%, CA 5%, GB 20%, others 0%) on
+  the discounted item total, applied once a shipping address exists.
+- **Shipping:** two seeded fixed methods; the chosen cost is stored on a
+  shipment row. No weight, zone or carrier matrix.
+- **Payment:** `PaymentGateway` trait with `FakeGateway` authorizing card
+  numbers of 12+ digits. It is a development placeholder, not a real
+  processor.
+- **Billing:** the billing address copies the shipping address; there is no
+  separate billing form yet.
+- **Guest adoption:** sign-in and sign-up adopt any open guest order. A guest
+  cart merges into an existing account cart; a guest order already in checkout
+  keeps its step and becomes the account's current checkout order.
+- **Completion recovery:** the payment row is written in the payment step;
+  complete can advance from `confirm` (normal) or from `payment` when an
+  authorized payment exists. A failed complete leaves the order in its current
+  state with its authorized payment and can be retried after the cause is
+  fixed, without a second authorization.
+- **Promotions:** percent or fixed code, date window, usage limit, one per
+  order, capped at item total. Every total recalculation recomputes the
+  adjustment from the promotion row and current lines, so percent discounts
+  follow cart changes. `used_count` increments at complete. No admin promotion
+  UI; promotions are seeded or created through the model.
+- **Order history:** `/orders` lists the user's non-cart orders; open cart
+  rows are hidden while in-checkout orders show with their current state.
+- **Admin:** product CRUD with a first master variant, variant CRUD without
+  option-value selection, stock updates, order list/show and cancel of open
+  orders. Completed orders cannot be canceled; no refund row exists.
+- **Not built from P5:** order confirmation e-mail via `iron-mail` and
+  `TestTransport` (no mail is sent), full order state audit history, separate
+  billing entry, admin promotion management, option values on newly created
+  variants, refunds/returns.
+
+## Verification status
+
+On 2026-12-18, 17 tests pass (8 unit, 9 app). The app tests cover catalog,
+search, taxon filter, 25-row paging with tied timestamps, draft hiding,
+sign-up/in/out, guest cart with stock limits and removal, guest-cart adoption
+and merge, promotion validation and application, full guest checkout with
+stock decrement, payment row, promotion usage and idempotent complete,
+out-of-step guards, stock-shortage recovery at complete, order ownership,
+admin product/variant/stock/order flows with non-admin 403s, and 404s. SQLite
+schema creation is unit-tested; the app tests use the in-memory adapter. The
+pages were not viewed in a browser during this milestone.

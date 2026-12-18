@@ -1,0 +1,51 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Moderator</p>
+    <h1>Flagged content</h1>
+    <p class="lede">Approve a flag to clear it, or remove the content from public lists.</p>
+  </div>
+</section>
+
+<% if @flags.empty? %>
+  <section class="empty-state">
+    <h2>The queue is clear</h2>
+    <p>No open flags need a moderator.</p>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Kind</th><th>Content</th><th>Author</th><th>Reason</th><th>Flagged by</th><th>When</th><th>Decision</th></tr>
+      </thead>
+      <tbody>
+        <% @flags.each do |flag| %>
+          <tr>
+            <td><span class="badge"><%= flag.kind %></span></td>
+            <td>
+              <a class="row-title" href="<%= flag.path %>"><%= flag.title %></a>
+              <% if flag.body != "" %><span class="row-sub"><%= truncate(flag.body, 140) %></span><% end %>
+            </td>
+            <td><%= flag.author %></td>
+            <td><%= flag.reason %></td>
+            <td><%= flag.flagged_by %></td>
+            <td class="muted"><%= flag.created_ago %></td>
+            <td class="row-actions">
+              <form class="inline" method="post" action="/moderator/moderations/<%= flag.flag_id %>">
+                <input type="hidden" name="_method" value="patch">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <input type="hidden" name="decision" value="approve">
+                <button class="link" type="submit">Approve</button>
+              </form>
+              <form class="inline" method="post" action="/moderator/moderations/<%= flag.flag_id %>" onsubmit="return confirm('Remove this content from public lists?')">
+                <input type="hidden" name="_method" value="patch">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <input type="hidden" name="decision" value="remove">
+                <button class="link danger" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

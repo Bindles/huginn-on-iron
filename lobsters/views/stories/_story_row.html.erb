@@ -1,0 +1,63 @@
+<article class="story-card">
+  <div class="vote-box">
+    <span class="score"><%= story.score %></span>
+    <span class="vote-label">points</span>
+    <% if @current_user %>
+      <% if story.voted %>
+        <form class="inline" method="post" action="/stories/<%= story.id %>/unvote">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="link active-vote" type="submit">Unvote</button>
+        </form>
+      <% else %>
+        <form class="inline" method="post" action="/stories/<%= story.id %>/upvote">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="link" type="submit">Upvote</button>
+        </form>
+      <% end %>
+    <% else %>
+      <a class="link" href="/sessions/new">Sign in to vote</a>
+    <% end %>
+  </div>
+
+  <div class="story-main">
+    <h2 class="story-title">
+      <% if story.has_url %>
+        <a href="<%= story.url %>" rel="nofollow noopener"><%= story.title %></a>
+        <span class="domain">(<%= story.domain %>)</span>
+      <% else %>
+        <a href="<%= story.path %>"><%= story.title %></a>
+        <span class="badge">text post</span>
+      <% end %>
+    </h2>
+    <% if story.description %>
+      <% if story.description != "" %>
+        <p class="story-excerpt"><%= truncate(story.description, 200) %></p>
+      <% end %>
+    <% end %>
+    <p class="meta">
+      by <a href="/users/<%= story.author_id %>"><%= story.author %></a>
+      · <%= story.created_ago %>
+      · <a href="<%= story.path %>"><%= pluralize(story.comments_count, "comment") %></a>
+      <% if @current_user %>
+        <% if story.saved %>
+          <form class="inline" method="post" action="/stories/<%= story.id %>/unsave">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="link" type="submit">Unsave</button>
+          </form>
+        <% else %>
+          <form class="inline" method="post" action="/stories/<%= story.id %>/save">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="link" type="submit">Save</button>
+          </form>
+        <% end %>
+      <% end %>
+    </p>
+    <% if story.tags.len > 0 %>
+      <p class="tag-row">
+        <% story.tags.each do |tag| %>
+          <a class="tag" href="/stories?tag=<%= tag.name %>">#<%= tag.name %></a>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+</article>

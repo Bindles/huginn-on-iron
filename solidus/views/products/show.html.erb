@@ -1,0 +1,56 @@
+<p class="back-link"><a href="/products">← All products</a></p>
+
+<% if @product.is_admin %>
+  <p class="admin-banner">
+    <span class="badge"><%= @product.status_label %></span>
+    Admin view.
+    <a href="/admin/products/<%= @product.id %>/edit">Edit product</a>
+    · <a href="/admin/variants/new?product_id=<%= @product.id %>">Add variant</a>
+  </p>
+<% end %>
+
+<section class="panel product-detail">
+  <div class="product-detail-info">
+    <p class="eyebrow">Product</p>
+    <h1><%= @product.name %></h1>
+    <p class="price big"><%= @product.price_formatted %></p>
+    <p class="prose product-description"><%= @product.description %></p>
+    <% if @taxons.len > 0 %>
+      <p class="tag-row">
+        <% @taxons.each do |taxon| %>
+          <a class="tag" href="<%= taxon.path %>">#<%= taxon.name %></a>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+
+  <div class="product-detail-buy">
+    <h2>Choose an option</h2>
+    <% if @variants.empty? %>
+      <p class="muted">This product has no variants yet.</p>
+    <% else %>
+      <div class="variant-list">
+        <% @variants.each do |variant| %>
+          <article class="variant-row">
+            <div>
+              <p class="variant-label"><%= variant.label %></p>
+              <p class="meta">SKU <%= variant.sku %> · <%= variant.stock_note %></p>
+              <p class="price"><%= variant.price_formatted %></p>
+            </div>
+            <% if variant.in_stock %>
+              <form method="post" action="/cart/add" class="variant-form">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <input type="hidden" name="variant_id" value="<%= variant.id %>">
+                <label class="qty-label" for="quantity_<%= variant.id %>">Qty</label>
+                <input id="quantity_<%= variant.id %>" type="number" name="quantity" value="1" min="1" class="qty-input">
+                <button class="button small" type="submit">Add to cart</button>
+              </form>
+            <% else %>
+              <span class="badge">Out of stock</span>
+            <% end %>
+          </article>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</section>

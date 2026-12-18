@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solidus · storefront on iron</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Solidus<span>on iron</span></a>
+    <nav class="site-nav">
+      <a href="/products">Products</a>
+      <a href="/products/search">Search</a>
+      <a href="/cart">Cart</a>
+      <span class="nav-separator"></span>
+      <% if @current_user %>
+        <% if @current_user.admin %>
+          <a href="/admin/products">Admin</a>
+          <a href="/admin/orders">Orders admin</a>
+        <% else %>
+          <a href="/orders">Orders</a>
+        <% end %>
+        <a class="who" href="/orders"><%= @current_user.first_name %></a>
+        <form class="inline" method="post" action="/sessions/sign_out">
+          <input type="hidden" name="_method" value="delete">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="link" type="submit">Sign out</button>
+        </form>
+      <% else %>
+        <a href="/sessions/new">Sign in</a>
+        <a class="button small" href="/signup">Sign up</a>
+      <% end %>
+    </nav>
+  </header>
+
+  <% if flash.notice %><p class="flash notice"><%= flash.notice %></p><% end %>
+  <% if flash.alert %><p class="flash alert"><%= flash.alert %></p><% end %>
+
+  <main class="page">
+    <%= yield %>
+  </main>
+
+  <footer class="site-footer">
+    <p>Catalog, cart, promotions and checkout on <strong>iron</strong>.</p>
+    <p>Catalog · Cart · Orders</p>
+  </footer>
+</body>
+</html>

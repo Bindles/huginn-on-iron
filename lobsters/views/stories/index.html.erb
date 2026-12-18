@@ -1,0 +1,52 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Community links</p>
+    <h1><%= @heading %></h1>
+    <p class="lede"><%= @lede %></p>
+  </div>
+  <% if @current_user %>
+    <a class="button" href="/stories/new">Submit a story</a>
+  <% else %>
+    <a class="button" href="/signup">Join and submit</a>
+  <% end %>
+</section>
+
+<nav class="tabs">
+  <a class="<% if @heading == "Hottest stories" %>active<% end %>" href="/">Hottest</a>
+  <a class="<% if @heading == "Newest stories" %>active<% end %>" href="/stories/newest">Newest</a>
+  <a class="<% if @heading == "Recent stories" %>active<% end %>" href="/stories/recent">Recent</a>
+  <a href="/tags">Tags</a>
+</nav>
+
+<% if @filter_tag %>
+  <div class="filter-banner">
+    <span>Showing stories tagged <strong><%= @filter_tag %></strong> (<%= @story_count %>).</span>
+    <a class="link" href="/stories">Clear tag</a>
+  </div>
+<% end %>
+
+<% if @stories.empty? %>
+  <section class="empty-state">
+    <% if @filter_tag %>
+      <h2>No stories with this tag</h2>
+      <p>No visible story carries the tag <code><%= @filter_tag %></code>.</p>
+      <a class="button ghost" href="/stories">Clear tag filter</a>
+    <% else %>
+      <h2>No stories yet</h2>
+      <p>The front page is empty. Sign in and submit the first link or text post.</p>
+      <% if @current_user %>
+        <a class="button" href="/stories/new">Submit a story</a>
+      <% else %>
+        <a class="button" href="/signup">Create an account</a>
+      <% end %>
+    <% end %>
+  </section>
+<% else %>
+  <p class="list-count"><%= pluralize(@story_count, "story") %>.</p>
+  <div class="story-list">
+    <% @stories.each do |story| %>
+      <%= render "/stories/story_row", story: story %>
+    <% end %>
+  </div>
+  <%= render "/shared/pager" %>
+<% end %>

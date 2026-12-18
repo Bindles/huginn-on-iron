@@ -1,0 +1,37 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Account</p>
+    <h1>Your orders</h1>
+    <p class="lede">Orders placed while signed in appear here.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/products">Continue shopping</a>
+  </div>
+</section>
+
+<% if @orders.empty? %>
+  <section class="empty-state">
+    <h2>No orders yet</h2>
+    <p>When you complete a checkout while signed in, your order appears here.</p>
+    <a class="button" href="/products">Browse products</a>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Order</th><th>Placed</th><th>State</th><th>Total</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% @orders.each do |order| %>
+          <tr>
+            <td><a class="row-title" href="<%= order.path %>"><%= order.number %></a></td>
+            <td class="muted"><%= order.created_ago %></td>
+            <td><span class="badge"><%= order.state_label %></span></td>
+            <td><%= order.total_formatted %></td>
+            <td class="row-actions"><a href="<%= order.path %>">View</a></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

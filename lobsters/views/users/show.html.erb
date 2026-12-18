@@ -1,0 +1,48 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Profile</p>
+    <h1><%= @profile.username %></h1>
+    <p class="lede"><%= @profile.karma %> karma · joined <%= @profile.created_ago %>.</p>
+  </div>
+  <div class="head-actions">
+    <% if @is_self %><a class="button ghost" href="/users/<%= @profile.id %>/edit">Edit settings</a><% end %>
+    <a class="button ghost" href="/stories">Stories</a>
+  </div>
+</section>
+
+<% if @profile.about && @profile.about != "" %>
+  <section class="panel profile-about">
+    <h2>About</h2>
+    <p class="prose"><%= @profile.about %></p>
+  </section>
+<% end %>
+
+<nav class="tabs">
+  <a class="<% if @tab == "stories" %>active<% end %>" href="/users/<%= @profile.id %>?tab=stories">Stories</a>
+  <a class="<% if @tab == "comments" %>active<% end %>" href="/users/<%= @profile.id %>?tab=comments">Comments</a>
+</nav>
+
+<% if @tab == "comments" %>
+  <% if @comments.empty? %>
+    <section class="empty-state"><h2>No comments yet</h2><p>This account has not commented on a story.</p></section>
+  <% else %>
+    <div class="comment-history">
+      <% @comments.each do |comment| %>
+        <article class="panel">
+          <p class="meta">On <a href="<%= comment.story_path %>"><%= comment.story_title %></a> · <%= comment.created_ago %> · <%= pluralize(comment.score, "point") %></p>
+          <p class="prose"><%= comment.body %></p>
+        </article>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <% if @stories.empty? %>
+    <section class="empty-state"><h2>No stories yet</h2><p>This account has not submitted a visible story.</p></section>
+  <% else %>
+    <div class="story-list">
+      <% @stories.each do |story| %>
+        <%= render "/stories/story_row", story: story %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

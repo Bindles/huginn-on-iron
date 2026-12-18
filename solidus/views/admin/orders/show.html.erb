@@ -1,0 +1,31 @@
+<p class="back-link"><a href="/admin/orders">← All orders</a></p>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin · Order</p>
+    <h1>Order <%= @order.number %></h1>
+    <p class="lede"><%= @order.email %> · placed <%= @order.created_ago %> · <%= @order.total_formatted %></p>
+  </div>
+  <div class="head-actions">
+    <span class="badge"><%= @order.state_label %></span>
+  </div>
+</section>
+
+<%= render "/shared/errors" %>
+
+<%= render "/orders/detail" %>
+
+<% if @can_cancel %>
+  <section class="panel stack">
+    <h2>Order state</h2>
+    <p class="hint">Cancel an open order before it is complete. Completed orders cannot be canceled from here.</p>
+    <form method="post" action="/admin/orders/<%= @order.id %>" onsubmit="return confirm('Cancel this order?')">
+      <input type="hidden" name="_method" value="patch">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <input type="hidden" name="decision" value="cancel">
+      <button class="button danger small" type="submit">Cancel order</button>
+    </form>
+  </section>
+<% else %>
+  <p class="hint">This order is <%= @order.state %> and cannot be canceled.</p>
+<% end %>

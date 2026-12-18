@@ -1,0 +1,77 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Checkout</p>
+    <h1>Shipping address</h1>
+    <p class="lede">Step 1 of 4. Billing uses the same address as shipping.</p>
+  </div>
+</section>
+
+<%= render "/checkout/steps" %>
+
+<div class="checkout-layout">
+  <form method="post" action="/checkout/address" class="panel stack">
+    <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+    <%= render "/shared/errors" %>
+
+    <label for="checkout_email">
+      Contact email
+      <input id="checkout_email" type="email" name="email" value="<%= @form_email %>" autocomplete="email" required>
+    </label>
+
+    <div class="form-grid">
+      <label for="address_first_name">
+        First name
+        <input id="address_first_name" type="text" name="address[first_name]" value="<%= @form_address.first_name %>" autocomplete="given-name" required>
+      </label>
+      <label for="address_last_name">
+        Last name
+        <input id="address_last_name" type="text" name="address[last_name]" value="<%= @form_address.last_name %>" autocomplete="family-name" required>
+      </label>
+    </div>
+
+    <label for="address_address1">
+      Address
+      <input id="address_address1" type="text" name="address[address1]" value="<%= @form_address.address1 %>" autocomplete="address-line1" required>
+    </label>
+    <label for="address_address2">
+      Apartment, suite, etc. <span class="label-note">(optional)</span>
+      <input id="address_address2" type="text" name="address[address2]" value="<%= @form_address.address2 %>" autocomplete="address-line2">
+    </label>
+
+    <div class="form-grid">
+      <label for="address_city">
+        City
+        <input id="address_city" type="text" name="address[city]" value="<%= @form_address.city %>" autocomplete="address-level2" required>
+      </label>
+      <label for="address_state">
+        State or region
+        <input id="address_state" type="text" name="address[state]" value="<%= @form_address.state %>" autocomplete="address-level1">
+      </label>
+    </div>
+
+    <div class="form-grid">
+      <label for="address_zipcode">
+        ZIP or postal code
+        <input id="address_zipcode" type="text" name="address[zipcode]" value="<%= @form_address.zipcode %>" autocomplete="postal-code" required>
+      </label>
+      <label for="address_country">
+        Country code <span class="label-note">(two letters, e.g. US, CA, GB)</span>
+        <input id="address_country" type="text" name="address[country]" value="<%= @form_address.country %>" maxlength="2" autocomplete="country" required>
+      </label>
+    </div>
+
+    <label for="address_phone">
+      Phone <span class="label-note">(optional)</span>
+      <input id="address_phone" type="text" name="address[phone]" value="<%= @form_address.phone %>" autocomplete="tel">
+    </label>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Save address and continue</button>
+      <a class="button ghost" href="/cart">Back to cart</a>
+    </div>
+  </form>
+
+  <aside class="panel totals-panel">
+    <%= render "/checkout/summary" %>
+  </aside>
+</div>

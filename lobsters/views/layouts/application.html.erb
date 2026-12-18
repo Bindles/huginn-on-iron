@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobsters · links and discussion on iron</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">Lobsters<span>on iron</span></a>
+    <nav class="site-nav">
+      <a href="/stories">Stories</a>
+      <a href="/stories/newest">Newest</a>
+      <a href="/stories/recent">Recent</a>
+      <a href="/tags">Tags</a>
+      <a href="/search">Search</a>
+      <span class="nav-separator"></span>
+      <% if @current_user %>
+        <% if @current_user.is_moderator || @current_user.is_admin %>
+          <a href="/moderator/moderations">Moderator</a>
+        <% end %>
+        <a href="/invitations">Invite</a>
+        <a class="who" href="/users/<%= @current_user.id %>"><%= @current_user.username %></a>
+        <form class="inline" method="post" action="/sessions/sign_out">
+          <input type="hidden" name="_method" value="delete">
+          <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+          <button class="link" type="submit">Sign out</button>
+        </form>
+      <% else %>
+        <a href="/sessions/new">Sign in</a>
+        <a class="button small" href="/signup">Sign up</a>
+      <% end %>
+    </nav>
+  </header>
+
+  <% if flash.notice %><p class="flash notice"><%= flash.notice %></p><% end %>
+  <% if flash.alert %><p class="flash alert"><%= flash.alert %></p><% end %>
+
+  <main class="page">
+    <%= yield %>
+  </main>
+
+  <footer class="site-footer">
+    <p>Links, votes and threaded comments on <strong>iron</strong>.</p>
+    <p>Stories · Comments · Tags · Votes</p>
+  </footer>
+</body>
+</html>

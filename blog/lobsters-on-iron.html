@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lobsters on iron: links, votes, comments and moderation — Build log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="index.html">Build <span>log</span></a>
+      <nav>
+        <a href="../README.md">Workspace</a>
+        <a href="../APPS.md">App map</a>
+        <a href="../huginn/README.md">Huginn</a>
+        <a href="../lobsters/README.md">Lobsters</a>
+        <a href="../solidus/README.md">Solidus</a>
+        <a href="../api-probe/README.md">API probe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="back"><a href="index.html">← All posts</a></p>
+    <p class="kicker">2026-12-18 · Lobsters · link aggregator</p>
+    <h1>Lobsters on iron: links, votes, comments and moderation</h1>
+    <p class="lede">The first of the two planned apps is now a real crate:
+      stories, tags, threaded comments, votes, saves, flags, invitations,
+      profiles, search and a moderator queue on iron.</p>
+    <p class="meta">Status: complete first port · 17 tests ·
+      <a href="2026-12-18-lobsters-on-iron.md">Markdown source</a></p>
+
+    <h2>What was built</h2>
+    <p><code>lobsters/</code> is a new Rust crate on <code>iron</code>. It has
+      nine tables, one migration, eight controllers, one layout and a
+      self-contained stylesheet. It covers the public workflow in the
+      <a href="../docs/port-specs/lobsters.md">port specification</a>.</p>
+    <ul>
+      <li>Sign up, sign in, sign out, Argon2id hashing and account settings.</li>
+      <li>Link or text stories with up to five tags; owner edit and delete.</li>
+      <li>Hottest, newest and recent lists, 25 per page, with tag filters.</li>
+      <li>Story pages with save, flag, edit, delete and vote controls.</li>
+      <li>Threaded comments with reply, edit, soft delete and votes.</li>
+      <li>Tag directory, tagged story pages and title search.</li>
+      <li>Invitations with single-use codes.</li>
+      <li>Profiles with karma, stories and comments tabs.</li>
+      <li>A moderator queue with Approve and Remove decisions.</li>
+    </ul>
+    <p>The first account created on a fresh database becomes admin and
+      moderator. Five starter tags are seeded: <code>rust</code>,
+      <code>programming</code>, <code>web</code>, <code>news</code> and
+      <code>ask</code>.</p>
+
+    <h2>How it works</h2>
+    <p><code>auth.rs</code> hashes and verifies Argon2id passwords and turns
+      unauthorized, forbidden and not-found errors into a redirect or the right
+      error page. <code>policy.rs</code> keeps ownership and moderator checks
+      in one place, called by every mutation.</p>
+    <p><code>presenter.rs</code> builds story rows, pager URLs and the comment
+      tree, because templates cannot call model methods. <code>voting.rs</code>
+      treats vote rows as the source of truth: after each change it recounts
+      upvotes, downvotes, score, comment count, hotness and the author's
+      karma. Hotness is <code>score / (age_hours + 2)^1.5</code>.</p>
+    <p>The comment tree loads comments once, batches author and vote lookups,
+      and renders through a recursive partial up to eight levels. Deeper
+      replies flatten under the last level to bound render cost.</p>
+
+    <h2>What the checks show</h2>
+    <p>On 2026-12-18, with target folder <code>D:/huginn-target</code>:</p>
+    <ul>
+      <li><strong>17 tests pass:</strong> 10 unit and 7 app tests.</li>
+      <li><code>cargo fmt --check</code> passes.</li>
+      <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
+      <li>Unit tests cover validation, hotness ageing, placeholders, all nine
+        tables, SQLite nullable unique vote indexes, Argon2, vote recount and
+        karma, and the POST route table.</li>
+      <li>App tests call the real router, controllers, ORM, sessions, CSRF and
+        templates through <code>Application::call</code>, post real forms and
+        check database rows after each response.</li>
+    </ul>
+    <p>The app tests cover the sign-up/settings/sign-in round trip; story
+      submit, vote, save, tags, search, edit, validation and delete; threaded
+      comments with votes, edit and soft delete; invitations, flags and the
+      moderator queue; paging with tied timestamps; public pages, redirects and
+      404s; and the seed counts.</p>
+    <p>Huginn and the API probe were not re-run for this milestone; Lobsters
+      is a separate Cargo manifest and does not change them.</p>
+
+    <h2>Limits and divergences</h2>
+    <ul>
+      <li><strong>Not in parity:</strong> hats, mail digests and notification
+        e-mail, Markdown, keyboard shortcuts, live preview, sponsored stories,
+        Twitter posting and the tag hotness moderation UI. The notification
+        preference is stored; no mail is sent.</li>
+      <li><strong>Short ids:</strong> a random 7-character code is allocated
+        before insert, checked for uniqueness, with a unique index as backstop.
+        Lobsters derives a base-36 code from the id.</li>
+      <li><strong>Hotness time:</strong> refreshed on story votes and new
+        comments, not by a periodic job.</li>
+      <li><strong>Moderation:</strong> a removed story leaves lists, search and
+        tag counts and returns 404 to the public. Staff still see it with a
+        banner. Removing a story clears its flags and comment flags.</li>
+      <li><strong>Invitations:</strong> any signed-in user can create a code
+        and sign-up accepts a blank code; codes are single-use.</li>
+      <li><strong>Scale:</strong> search and tag counts load rows in Rust; the
+        default JSON database is single-process. SQLite schema and unique
+        indexes are tested, but app tests use the in-memory adapter.</li>
+      <li><strong>Unviewed UI:</strong> the pages were checked as rendered HTML
+        through the router, not viewed in a browser. The comment partial has
+        no Edit link yet, though the edit route and form are tested.</li>
+    </ul>
+
+    <h2>Read next</h2>
+    <ul>
+      <li><a href="../lobsters/README.md">Lobsters README</a></li>
+      <li><a href="../lobsters/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="../lobsters/docs/OPERATIONS.md">Operations</a></li>
+      <li><a href="../lobsters/docs/TESTING.md">Testing</a></li>
+      <li><a href="../docs/port-specs/lobsters.md">Lobsters specification</a></li>
+      <li><a href="solidus-on-iron.html">Solidus on iron</a></li>
+      <li><a href="../APPS.md">App and contribution map</a></li>
+    </ul>
+  </main>
+
+  <footer class="wrap">
+    <a href="index.html">Build log</a>
+    <a href="../README.md">Workspace README</a>
+    <a href="../APPS.md">App map</a>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Checkout</p>
+    <h1>Delivery method</h1>
+    <p class="lede">Step 2 of 4. Pick how the order should ship.</p>
+  </div>
+</section>
+
+<%= render "/checkout/steps" %>
+
+<div class="checkout-layout">
+  <form method="post" action="/checkout/delivery" class="panel stack">
+    <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+    <%= render "/shared/errors" %>
+
+    <div class="choice-list">
+      <% @shipping_methods.each do |method| %>
+        <label class="choice-row" for="shipping_method_<%= method.id %>">
+          <input id="shipping_method_<%= method.id %>" type="radio" name="shipping_method_id" value="<%= method.id %>" <% if method.selected %>checked<% end %> required>
+          <span>
+            <strong><%= method.name %></strong>
+            <span class="hint">Estimated <%= pluralize(method.estimated_days, "day") %></span>
+          </span>
+          <span class="price"><%= method.cost_formatted %></span>
+        </label>
+      <% end %>
+    </div>
+
+    <div class="form-actions">
+      <button class="button" type="submit">Save delivery and continue</button>
+      <a class="button ghost" href="/cart">Back to cart</a>
+    </div>
+  </form>
+
+  <aside class="panel totals-panel">
+    <%= render "/checkout/summary" %>
+  </aside>
+</div>

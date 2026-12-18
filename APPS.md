@@ -22,16 +22,16 @@ architecture notes, operations notes, tests and blog post.
 | **Huginn on iron** | Agent automation web app | **Complete** — 36 tests incl. two live processes; see [Testing](huginn/docs/TESTING.md) | Huginn, MIT | [`huginn/`](huginn/) | [`README`](huginn/README.md) | [Architecture](huginn/docs/ARCHITECTURE.md) · [Operations](huginn/docs/OPERATIONS.md) · [Agents](huginn/docs/AGENT-OPTIONS.md) · [Tests](huginn/docs/TESTING.md) | [Post](blog/huginn-on-iron.html) · [Source](blog/2026-12-08-huginn-on-iron.md) | 2026-12-18 |
 | **API probe** | iron reference harness | **Verified** — 17 tests, fmt and clippy clean; see [README](api-probe/README.md) | iron | [`api-probe/`](api-probe/) | [`README`](api-probe/README.md) | [API probe notes](docs/port-specs/API-PROBE.md) | [Post](blog/iron-api-probe.html) · [Source](blog/2026-12-09-iron-api-probe.md) | 2026-12-09 |
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
-| **Lobsters port** | Planned app | Specification ready | Lobsters, BSD-3 | — | — | [Spec](docs/port-specs/lobsters.md) | — | — |
-| **Solidus port** | Planned app | Specification ready | Solidus, BSD-3 | — | — | [Spec](docs/port-specs/solidus.md) | — | — |
+| **Lobsters port** | Link aggregator web app | **Complete first port** — 17 tests (10 unit, 7 app); see [Testing](lobsters/docs/TESTING.md) | Lobsters, BSD-3 | [`lobsters/`](lobsters/) | [`README`](lobsters/README.md) | [Architecture](lobsters/docs/ARCHITECTURE.md) · [Operations](lobsters/docs/OPERATIONS.md) · [Tests](lobsters/docs/TESTING.md) · [Spec](docs/port-specs/lobsters.md) | [Post](blog/lobsters-on-iron.html) · [Source](blog/2026-12-18-lobsters-on-iron.md) | 2026-12-18 |
+| **Solidus port** | Storefront web app | **Working core** — catalog, cart, promotions, checkout, orders, admin skeleton; 17 tests (8 unit, 9 app); mail and admin gaps listed | Solidus, BSD-3 | [`solidus/`](solidus/) | [`README`](solidus/README.md) | [Architecture](solidus/docs/ARCHITECTURE.md) · [Operations](solidus/docs/OPERATIONS.md) · [Tests](solidus/docs/TESTING.md) · [Spec](docs/port-specs/solidus.md) | [Post](blog/solidus-on-iron.html) · [Source](blog/2026-12-18-solidus-on-iron.md) | 2026-12-18 |
 
 ## Repository and dependency state
 
 - The workspace is a Git repository on branch `main`, tracking `origin/main`
   at <https://github.com/Bindles/huginn-on-iron> (public).
 - First commit: `254f294` (93 files: app, tests, docs, map and blog).
-- Release tag: `v0.1.0` marks the final polished commit with both code
-  projects, tests, documentation, blog and map. It is pushed to `origin`.
+- Release tag: `v0.1.0` marks the earlier Huginn + API probe release. It is
+  pushed to `origin` and is not moved by later work.
 - `vendor/iron` is a Git submodule at
   [`f2644243e414bc86c9c1cccc822fa980d4de581d`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
 - A fresh checkout needs:
@@ -40,8 +40,8 @@ architecture notes, operations notes, tests and blog post.
   ```
 - Runtime data is not committed: `huginn/db/`, `huginn/storage/`,
   `api-probe/tmp/`, every `target/` folder and `.freebuff/`.
-- The root commit includes `huginn/Cargo.lock` and `api-probe/Cargo.lock` so the
-  dependency graph is reproducible.
+- Each app crate commits its `Cargo.lock` (`huginn/`, `lobsters/`, `solidus/`,
+  `api-probe/`) so the dependency graph is reproducible.
 
 ## Documentation registry
 
@@ -51,6 +51,8 @@ architecture notes, operations notes, tests and blog post.
 | [`docs/README.md`](docs/README.md) | Documentation index | Current |
 | [`docs/port-specs/README.md`](docs/port-specs/README.md) | Port method and build order | Current |
 | [`docs/port-specs/huginn.md`](docs/port-specs/huginn.md) | Huginn behaviour specification | Implemented |
+| [`docs/port-specs/lobsters.md`](docs/port-specs/lobsters.md) | Lobsters behaviour specification | Implemented |
+| [`docs/port-specs/solidus.md`](docs/port-specs/solidus.md) | Solidus behaviour specification | Working core |
 | [`docs/port-specs/API-PROBE.md`](docs/port-specs/API-PROBE.md) | Framework API evidence | Reference |
 | [`api-probe/README.md`](api-probe/README.md) | iron API reference harness, coverage and limits | Current |
 | [`huginn/README.md`](huginn/README.md) | App quick start and overview | Current |
@@ -58,6 +60,14 @@ architecture notes, operations notes, tests and blog post.
 | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) | Run, configure, recover | Current |
 | [`huginn/docs/AGENT-OPTIONS.md`](huginn/docs/AGENT-OPTIONS.md) | Agent option reference | Current |
 | [`huginn/docs/TESTING.md`](huginn/docs/TESTING.md) | Test coverage and commands | Current |
+| [`lobsters/README.md`](lobsters/README.md) | Lobsters quick start and overview | Current |
+| [`lobsters/docs/ARCHITECTURE.md`](lobsters/docs/ARCHITECTURE.md) | Lobsters data flow and design | Current |
+| [`lobsters/docs/OPERATIONS.md`](lobsters/docs/OPERATIONS.md) | Lobsters run, configure, recover | Current |
+| [`lobsters/docs/TESTING.md`](lobsters/docs/TESTING.md) | Lobsters test coverage and commands | Current |
+| [`solidus/README.md`](solidus/README.md) | Solidus quick start, routes and limits | Current |
+| [`solidus/docs/ARCHITECTURE.md`](solidus/docs/ARCHITECTURE.md) | Solidus state, totals and data model | Current |
+| [`solidus/docs/OPERATIONS.md`](solidus/docs/OPERATIONS.md) | Solidus run, shop, admin, recover | Current |
+| [`solidus/docs/TESTING.md`](solidus/docs/TESTING.md) | Solidus test coverage and commands | Current |
 | [`blog/index.html`](blog/index.html) | Browsable build log | Current |
 | [`blog/README.md`](blog/README.md) | Blog source index and format | Current |
 
@@ -94,7 +104,20 @@ Minimum documentation for each new app:
 
 ## Known gaps across the workspace
 
-- Lobsters and Solidus are specifications, not delivered apps.
+- Solidus is a working core, not full parity yet: no order confirmation
+  e-mail, billing copies shipping, no admin promotion UI, new variants get no
+  option values, order state changes only cancel open orders, no refunds or
+  returns, fixed tax/shipping, USD orders, fake payment gateway only. App tests
+  use the in-memory adapter; SQLite schema creation is tested.
+- Lobsters is a complete first port with documented divergences: no hats, mail
+  digests, Markdown, shortcuts, sponsored stories, Twitter posting or tag
+  hotness UI; random short ids, hotness refreshed on activity only, comment
+  tree depth capped at 8, optional invitation codes. Comment edit has a route
+  and form but no Edit link in the comment partial. App tests use the in-memory
+  adapter; SQLite schema and unique vote indexes are tested.
+- Neither new app was viewed in a browser during the 2026-12-18 milestone;
+  coverage is through rendered HTML, statuses and database rows. Neither has a
+  multi-process SQLite test.
 - The API probe is a reference harness, not a published crate. It has no binary
   and does not test network database adapters.
 - Huginn does not implement JavaScript agents, third-party senders, full

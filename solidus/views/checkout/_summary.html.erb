@@ -1,0 +1,18 @@
+<h2>Order summary</h2>
+<div class="summary-lines">
+  <% @order_summary.lines.each do |line| %>
+    <p class="summary-line">
+      <span><%= line.product_name %> <span class="muted">(<%= line.variant_label %>) × <%= line.quantity %></span></span>
+      <span><%= line.line_total_formatted %></span>
+    </p>
+  <% end %>
+</div>
+<dl class="totals">
+  <div><dt>Items</dt><dd><%= @order_summary.totals.item %></dd></div>
+  <% if @order_summary.promotion %>
+    <div><dt>Promotion <%= @order_summary.promotion.code %></dt><dd><%= @order_summary.totals.promo %></dd></div>
+  <% end %>
+  <div><dt>Shipping</dt><dd><%= @order_summary.totals.ship %></dd></div>
+  <div><dt>Tax</dt><dd><%= @order_summary.totals.tax %></dd></div>
+  <div class="grand"><dt>Total</dt><dd><%= @order_summary.totals.grand %></dd></div>
+</dl>

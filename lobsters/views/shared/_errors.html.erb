@@ -1,0 +1,5 @@
+<% if @errors %>
+  <% @errors.each do |entry| %>
+    <p class="field-error"><strong><%= entry.key %>:</strong> <%= entry.value.first %></p>
+  <% end %>
+<% end %>

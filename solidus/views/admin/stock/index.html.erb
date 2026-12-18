@@ -1,0 +1,46 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Stock</h1>
+    <p class="lede">Adjust stock counts for every variant. Tracked variants cannot be oversold by the cart.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/admin/products">Products</a>
+    <a class="button ghost" href="/admin/orders">Orders</a>
+  </div>
+</section>
+
+<%= render "/shared/errors" %>
+
+<% if @variants.empty? %>
+  <section class="empty-state">
+    <h2>No variants</h2>
+    <p>Create a product and variant first.</p>
+    <a class="button" href="/admin/products/new">New product</a>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>SKU</th><th>Product</th><th>Inventory</th><th>Price</th><th>Stock count</th></tr>
+      </thead>
+      <tbody>
+        <% @variants.each do |variant| %>
+          <tr>
+            <td><a class="row-title" href="/admin/variants/<%= variant.id %>/edit"><%= variant.sku %></a></td>
+            <td><a href="/admin/products/<%= variant.product_id %>/edit"><%= variant.product_name %></a></td>
+            <td><span class="badge"><%= variant.tracked_label %></span></td>
+            <td><%= variant.price_formatted %></td>
+            <td>
+              <form method="post" action="/admin/stock/<%= variant.id %>" class="inline-form">
+                <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+                <input type="number" name="stock_count" value="<%= variant.stock_count %>" min="0" class="qty-input" aria-label="Stock for <%= variant.sku %>">
+                <button class="button ghost small" type="submit">Update</button>
+              </form>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

@@ -1,0 +1,62 @@
+<article class="comment" id="comment-<%= comment.id %>">
+  <p class="meta">
+    <a href="/users/<%= comment.author_id %>"><%= comment.author %></a>
+    · <%= comment.created_ago %>
+    · <span class="comment-score"><%= pluralize(comment.score, "point") %></span>
+  </p>
+  <% if comment.is_hidden %>
+    <p class="comment-body muted"><em><%= comment.body %></em></p>
+  <% else %>
+    <p class="comment-body"><%= comment.body %></p>
+  <% end %>
+
+  <% if @current_user %>
+    <% unless comment.is_hidden %>
+      <div class="comment-actions">
+        <% if comment.voted %>
+          <form class="inline" method="post" action="/comments/<%= comment.id %>/unvote">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="link active-vote" type="submit">Unvote</button>
+          </form>
+        <% else %>
+          <form class="inline" method="post" action="/comments/<%= comment.id %>/upvote">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="link" type="submit">Upvote</button>
+          </form>
+        <% end %>
+        <% if comment.can_delete %>
+          <form class="inline" method="post" action="/stories/<%= @story.id %>/comments/<%= comment.id %>" onsubmit="return confirm('Delete this comment?')">
+            <input type="hidden" name="_method" value="delete">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <button class="link danger" type="submit">Delete</button>
+          </form>
+        <% end %>
+        <details class="inline-details">
+          <summary>Reply</summary>
+          <form method="post" action="/stories/<%= @story.id %>/comments" class="stack reply-form">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <input type="hidden" name="comment[parent_comment_id]" value="<%= comment.id %>">
+            <textarea name="comment[body]" rows="3" placeholder="Reply to <%= comment.author %>..." required></textarea>
+            <button class="button small" type="submit">Post reply</button>
+          </form>
+        </details>
+        <details class="inline-details">
+          <summary>Flag</summary>
+          <form method="post" action="/comments/<%= comment.id %>/flag" class="inline-form">
+            <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+            <input type="text" name="reason" placeholder="Reason for a moderator">
+            <button class="button ghost small" type="submit">Flag</button>
+          </form>
+        </details>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if comment.children.len > 0 %>
+    <div class="comment-children">
+      <% comment.children.each do |child| %>
+        <%= render "/comments/comment", comment: child %>
+      <% end %>
+    </div>
+  <% end %>
+</article>

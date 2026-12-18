@@ -1,0 +1,48 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Settings</p>
+    <h1>Account for <%= @profile.username %></h1>
+    <p class="lede">Change your email, bio or password. Your username stays the same.</p>
+  </div>
+</section>
+
+<form method="post" action="/users/<%= @profile.id %>" class="stack narrow-form">
+  <input type="hidden" name="_method" value="patch">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <%= render "/shared/errors" %>
+
+  <label for="user_email">
+    Email
+    <input id="user_email" type="email" name="user[email]" value="<%= @profile.email %>" autocomplete="email" required>
+  </label>
+
+  <label for="user_about">
+    About
+    <textarea id="user_about" name="user[about]" rows="5" placeholder="What do you like to read and build?"><%= @profile.about %></textarea>
+  </label>
+
+  <label class="checkbox">
+    <input type="checkbox" name="user[email_notifications]" value="1" <% if @profile.email_notifications %>checked<% end %>>
+    Email notifications
+  </label>
+
+  <div class="panel inset-panel">
+    <h2>Change password</h2>
+    <p class="hint">Leave both fields blank to keep the current password.</p>
+    <div class="form-grid">
+      <label for="user_password">
+        New password
+        <input id="user_password" type="password" name="user[password]" autocomplete="new-password">
+      </label>
+      <label for="user_password_confirmation">
+        Confirm password
+        <input id="user_password_confirmation" type="password" name="user[password_confirmation]" autocomplete="new-password">
+      </label>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="button" type="submit">Save settings</button>
+    <a class="button ghost" href="/users/<%= @profile.id %>">Cancel</a>
+  </div>
+</form>

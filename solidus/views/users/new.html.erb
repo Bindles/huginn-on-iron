@@ -1,0 +1,42 @@
+<section class="auth-wrap">
+  <div class="auth-card">
+    <p class="eyebrow">Create an account</p>
+    <h1>Join the storefront</h1>
+    <p class="lede">The first account on a fresh store becomes the admin.</p>
+
+    <form method="post" action="/signup" class="stack auth-form">
+      <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+      <div class="form-grid">
+        <label for="user_first_name">
+          First name
+          <input id="user_first_name" type="text" name="user[first_name]" value="<%= @first_name %>" autocomplete="given-name" required>
+        </label>
+        <label for="user_last_name">
+          Last name
+          <input id="user_last_name" type="text" name="user[last_name]" value="<%= @last_name %>" autocomplete="family-name" required>
+        </label>
+      </div>
+      <label for="user_email">
+        Email
+        <input id="user_email" type="email" name="user[email]" value="<%= @email %>" autocomplete="email" required>
+      </label>
+      <label for="user_password">
+        Password
+        <input id="user_password" type="password" name="user[password]" autocomplete="new-password" minlength="8" required>
+      </label>
+      <label for="user_password_confirmation">
+        Confirm password
+        <input id="user_password_confirmation" type="password" name="user[password_confirmation]" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button class="button" type="submit">Create account</button>
+    </form>
+
+    <% if @errors %>
+      <div class="auth-errors">
+        <%= render "/shared/errors" %>
+      </div>
+    <% end %>
+
+    <p class="hint auth-hint">Already have an account? <a href="/sessions/new">Sign in</a>.</p>
+  </div>
+</section>

@@ -1,0 +1,11 @@
+<% if @prev_url || @next_url %>
+  <nav class="pager">
+    <% if @prev_url %>
+      <a class="button ghost small" href="<%= @prev_url %>">← Previous</a>
+    <% end %>
+    <span>Page <%= @page %> of <%= @total_pages %></span>
+    <% if @next_url %>
+      <a class="button ghost small" href="<%= @next_url %>">Next →</a>
+    <% end %>
+  </nav>
+<% end %>

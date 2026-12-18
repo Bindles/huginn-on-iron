@@ -1,0 +1,21 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Edit comment</p>
+    <h1>Edit your reply</h1>
+    <p class="lede">On <a href="<%= @story_path %>"><%= @story_title %></a></p>
+  </div>
+</section>
+
+<form method="post" action="/stories/<%= @form_comment.story_id %>/comments/<%= @form_comment.id %>" class="stack narrow-form">
+  <input type="hidden" name="_method" value="patch">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <%= render "/shared/errors" %>
+  <label for="comment_body">
+    Comment
+    <textarea id="comment_body" name="comment[body]" rows="8" required><%= @form_comment.body %></textarea>
+  </label>
+  <div class="form-actions">
+    <button class="button" type="submit">Save comment</button>
+    <a class="button ghost" href="<%= @story_path %>">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,60 @@
+<p class="back-link"><a href="/admin/products">← All products</a></p>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Edit product</h1>
+    <p class="lede">Update details, choose a taxon and manage variants.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/admin/variants/new?product_id=<%= @product_id %>">Add variant</a>
+  </div>
+</section>
+
+<form method="post" action="/admin/products/<%= @product_id %>" class="stack narrow-form">
+  <input type="hidden" name="_method" value="patch">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <section class="panel stack">
+    <h2>Product details</h2>
+    <%= render "/admin/products/fields" %>
+  </section>
+  <div class="form-actions">
+    <button class="button" type="submit">Save product</button>
+    <a class="button ghost" href="/admin/products">Cancel</a>
+  </div>
+</form>
+
+<section class="panel stack">
+  <div class="section-head">
+    <h2>Variants</h2>
+    <a class="button ghost small" href="/admin/variants/new?product_id=<%= @product_id %>">Add variant</a>
+  </div>
+  <% if @variants.empty? %>
+    <p class="muted">This product has no variants. Add one before selling.</p>
+  <% else %>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>SKU</th><th>Price</th><th>Stock</th><th>Inventory</th><th></th></tr>
+        </thead>
+        <tbody>
+          <% @variants.each do |variant| %>
+            <tr>
+              <td><a class="row-title" href="<%= variant.edit_path %>"><%= variant.sku %></a></td>
+              <td><%= variant.price_formatted %></td>
+              <td><%= variant.stock_count %></td>
+              <td><% if variant.track_inventory %>Tracked<% else %>Untracked<% end %></td>
+              <td class="row-actions"><a href="<%= variant.edit_path %>">Edit</a></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</section>
+
+<form method="post" action="/admin/products/<%= @product_id %>" onsubmit="return confirm('Delete this product and its variants?')">
+  <input type="hidden" name="_method" value="delete">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <button class="button danger small" type="submit">Delete product</button>
+</form>

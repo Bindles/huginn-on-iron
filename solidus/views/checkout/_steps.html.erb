@@ -1,0 +1,7 @@
+<ol class="steps">
+  <% @steps.each do |step| %>
+    <li class="step <% if step.done %>done<% end %> <% if step.active %>active<% end %>">
+      <span><%= step.label %></span>
+    </li>
+  <% end %>
+</ol>

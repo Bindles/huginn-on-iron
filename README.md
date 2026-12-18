@@ -2,10 +2,15 @@
 
 This workspace holds clean-room ports of Ruby web apps to
 [`iron`](https://github.com/Bindles/iron), the Rust web framework in
-`vendor/iron`. It has two finished code projects:
+`vendor/iron`. It has four code projects:
 
 - **Huginn on iron** — a working agent-automation app with a scheduler, event
   pipeline and browser UI.
+- **Lobsters on iron** — a complete first port of the link aggregator: stories,
+  tags, threaded comments, votes, moderation and profiles.
+- **Solidus on iron** — a working storefront core: catalog, cart, promotions,
+  checkout, orders and admin. Order mail and some admin features are still
+  open.
 - **iron API probe** — a tested reference harness for Rust developers who build
   on `iron`, with the framework corrections the ports depend on.
 
@@ -14,17 +19,21 @@ This workspace holds clean-room ports of Ruby web apps to
 | I want to... | Open |
 |---|---|
 | View, clone or back up the repository | <https://github.com/Bindles/huginn-on-iron> (public, `main` and tag `v0.1.0`) |
-| Run the finished app | [`huginn/README.md`](huginn/README.md) |
+| Run the finished Huginn app | [`huginn/README.md`](huginn/README.md) |
+| Run the Lobsters port | [`lobsters/README.md`](lobsters/README.md) |
+| Run the Solidus storefront core | [`solidus/README.md`](solidus/README.md) |
 | Use the iron API reference | [`api-probe/README.md`](api-probe/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
 | Read the build story | [`blog/index.html`](blog/index.html) (open it directly, or run `bun blog/serve.js`; Bun is optional) |
 | Read the port specifications | [`docs/port-specs/README.md`](docs/port-specs/README.md) |
-| Understand the architecture | [`huginn/docs/ARCHITECTURE.md`](huginn/docs/ARCHITECTURE.md) |
-| Operate or reset the app | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) |
-| Configure an agent | [`huginn/docs/AGENT-OPTIONS.md`](huginn/docs/AGENT-OPTIONS.md) |
-| Check what the tests prove | [`huginn/docs/TESTING.md`](huginn/docs/TESTING.md) |
+| Understand the Huginn architecture | [`huginn/docs/ARCHITECTURE.md`](huginn/docs/ARCHITECTURE.md) |
+| Operate or reset Huginn | [`huginn/docs/OPERATIONS.md`](huginn/docs/OPERATIONS.md) |
+| Configure a Huginn agent | [`huginn/docs/AGENT-OPTIONS.md`](huginn/docs/AGENT-OPTIONS.md) |
+| Check what Huginn tests prove | [`huginn/docs/TESTING.md`](huginn/docs/TESTING.md) |
+| Lobsters architecture, operations and tests | [`lobsters/docs/ARCHITECTURE.md`](lobsters/docs/ARCHITECTURE.md) · [Operations](lobsters/docs/OPERATIONS.md) · [Testing](lobsters/docs/TESTING.md) |
+| Solidus architecture, operations and tests | [`solidus/docs/ARCHITECTURE.md`](solidus/docs/ARCHITECTURE.md) · [Operations](solidus/docs/OPERATIONS.md) · [Testing](solidus/docs/TESTING.md) |
 
-## The completed app
+## The apps
 
 **Huginn on iron** implements five Huginn agent types: Website, RSS, Post,
 Digest and Trigger. It includes agent CRUD, sign-in, schedules, a durable job
@@ -54,17 +63,51 @@ cargo run --manifest-path huginn/Cargo.toml
 Open <http://127.0.0.1:3000> and sign in with `admin@example.com` /
 `password`.
 
+**Lobsters on iron** (`lobsters/`) covers sign-up and sign-in, link and text
+stories with tags, hottest/newest/recent lists, threaded comments, story and
+comment votes, saves, flags, invitations, profiles, title search and a
+moderator queue. The first sign-up becomes admin and moderator; five starter
+tags are seeded. Run it with:
+
+```sh
+cargo run --manifest-path lobsters/Cargo.toml
+```
+
+The default database is `lobsters/db/development.json`. Read
+[`lobsters/README.md`](lobsters/README.md) for routes and limits.
+
+**Solidus on iron** (`solidus/`, package `storefront`) is a working storefront
+core: seeded catalog with three products and six variants, guest and signed-in
+cart with adoption, one-code percent/fixed promotions, a guarded five-step
+checkout with a fake payment gateway, stock decrement, order history and an
+admin skeleton for products, variants, stock and open-order cancel. Order
+confirmation mail, separate billing entry and some admin features are not
+built yet. Run it with:
+
+```sh
+cargo run --manifest-path solidus/Cargo.toml
+```
+
+The default database is `solidus/db/development.json`. Read
+[`solidus/README.md`](solidus/README.md) for routes, the demo promotion and
+known gaps.
+
 Current verification (2026-12-18):
 
 - Huginn: 36 tests pass, including a real two-process scheduler and queue run
   on SQLite and a shared locked queue; `cargo fmt --check` and
-  `cargo clippy --all-targets -- -D warnings` pass. The default app runs
-  against the persisted development database and queue.
+  `cargo clippy --all-targets -- -D warnings` pass.
+- Lobsters: 17 tests pass (10 unit, 7 app); `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass.
+- Solidus: 17 tests pass (8 unit, 9 app); `cargo fmt --check` and
+  `cargo clippy --all-targets -- -D warnings` pass.
 - API probe: 17 tests pass; `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass (last checked 2026-12-09).
 - The blog and its linked documents serve from the workspace root.
 
-The test guides are the canonical coverage records; this is a dated snapshot.
+Huginn and the API probe were not re-run for the 2026-12-18 Lobsters/Solidus
+additions. The test guides are the canonical coverage records; this is a dated
+snapshot.
 
 ## The reference harness
 
@@ -94,13 +137,16 @@ publishes nothing, and stays pinned to the same `vendor/iron` commit as Huginn.
 │   ├── README.md             documentation index
 │   └── port-specs/           clean-room specs for Lobsters, Solidus, Huginn
 ├── huginn/                   completed Huginn port
+├── lobsters/                 completed first Lobsters port
+├── solidus/                  working Solidus storefront core
 ├── api-probe/                framework API verification harness
 └── vendor/iron/              iron submodule, pinned to one commit
 ```
 
 `vendor/iron` is a Git submodule, not app source. Do not edit it from this
-project. The Huginn crate consumes `vendor/iron/crates/iron` and
-`vendor/iron/crates/iron-jobs` as path dependencies. The submodule URL is
+project. Huginn consumes `vendor/iron/crates/iron` and `iron-jobs`; Lobsters
+and Solidus consume `vendor/iron/crates/iron` as path dependencies. The
+submodule URL is
 <https://github.com/Bindles/iron> and the pin is
 [`f264424`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
 
@@ -122,17 +168,21 @@ git submodule update --init --recursive
 
 ## Source and licence status
 
-Huginn is a clean-room Rust implementation of Huginn's public behaviour. The
-original Huginn project is MIT licensed. `vendor/iron` keeps its own licence
-and history. No third-party service credentials are stored by the app.
+Huginn, Lobsters and Solidus are clean-room Rust implementations of the
+original apps' public behaviour. Huginn is MIT licensed; Lobsters and Solidus
+are BSD-3-Clause; `vendor/iron` keeps its own licence and history. No
+third-party service credentials are stored by these apps.
 
 ## Tests for this workspace
 
-The app tests are in `huginn/` and the API probe tests are in `api-probe/`:
+The app tests are in `huginn/`, `lobsters/` and `solidus/`, and the API probe
+tests are in `api-probe/`:
 
 ```sh
 export CARGO_TARGET_DIR=D:/huginn-target
 cargo test --manifest-path huginn/Cargo.toml
+cargo test --manifest-path lobsters/Cargo.toml
+cargo test --manifest-path solidus/Cargo.toml
 cargo test --manifest-path api-probe/Cargo.toml
 ```
 

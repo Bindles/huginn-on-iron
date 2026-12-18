@@ -80,6 +80,12 @@ that had to change before app code. **Huginn is now implemented** in
 scheduler and queue run, HTTP agents, propagation and every page. Its
 [README](../../huginn/README.md), [architecture notes](../../huginn/docs/ARCHITECTURE.md),
 [build log](../../blog/huginn-on-iron.html) and [app map](../../APPS.md)
-are the current documentation entry points. The Lobsters and Solidus specs
-themselves are still not compiled: their first phase is a scaffold whose exit
-test is `cargo check` plus one end-to-end request through `Application::call`.
+are the current documentation entry points. **Lobsters is now implemented** in
+[`lobsters/`](../../lobsters) with 17 tests (10 unit, 7 app), fmt and clippy
+clean; see its [README](../../lobsters/README.md) and
+[testing guide](../../lobsters/docs/TESTING.md). **Solidus now has a working
+core** in [`solidus/`](../../solidus) (package `storefront`) with 17 tests
+(8 unit, 9 app), fmt and clippy clean, covering catalog, cart, promotions,
+checkout, orders and an admin skeleton; order confirmation mail and some admin
+features remain open. See the [Solidus README](../../solidus/README.md) and
+[Solidus spec](solidus.md).

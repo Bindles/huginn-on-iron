@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solidus on iron: catalog, cart, promotions and checkout — Build log</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="index.html">Build <span>log</span></a>
+      <nav>
+        <a href="../README.md">Workspace</a>
+        <a href="../APPS.md">App map</a>
+        <a href="../huginn/README.md">Huginn</a>
+        <a href="../lobsters/README.md">Lobsters</a>
+        <a href="../solidus/README.md">Solidus</a>
+        <a href="../api-probe/README.md">API probe</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="back"><a href="index.html">← All posts</a></p>
+    <p class="kicker">2026-12-18 · Solidus · storefront</p>
+    <h1>Solidus on iron: catalog, cart, promotions and checkout</h1>
+    <p class="lede">The second planned app now has a working core: seeded
+      catalog, guest cart adoption, one-code promotions, a guarded checkout
+      wizard with integer-cent totals, orders and an admin skeleton.</p>
+    <p class="meta">Status: working core · 17 tests ·
+      <a href="2026-12-18-solidus-on-iron.md">Markdown source</a></p>
+
+    <h2>What was built</h2>
+    <p>The new <code>solidus/</code> crate (package and binary
+      <code>storefront</code>) seeds two taxons, three products with six
+      variants, option types and values, two shipping methods and a demo
+      promotion <code>WELCOME10</code> (10% off, limit 100). There is no seeded
+      user: the first sign-up becomes the admin.</p>
+    <ul>
+      <li>Product index with 25-row paging, search, taxon pages and variant
+        detail with option labels, prices and stock notes.</li>
+      <li>Guest cart tied to a session token; sign-in and sign-up adopt it and
+        merge duplicate lines into an existing account cart.</li>
+      <li>Quantity updates, removal, stock limits and formatted totals from
+        integer cents.</li>
+      <li>Promotions: percent or fixed amount, dates, usage limit, one code per
+        order and a discount capped at the item total.</li>
+      <li>Checkout wizard: address → delivery → payment → confirm → complete,
+        with state-based step guards returning 422 on out-of-order posts.</li>
+      <li>A <code>PaymentGateway</code> trait with a <code>FakeGateway</code>
+        placeholder that accepts 12+ digit test cards and keeps only the last
+        four digits and a fake transaction id.</li>
+      <li>Idempotent complete: stock decrement, promotion use count, completion
+        timestamp and cart cleanup happen once.</li>
+      <li>Order history, owner/admin/guest confirmation views and an admin
+        skeleton for products, variants, stock and open-order cancel.</li>
+    </ul>
+
+    <h2>Money, tax and state</h2>
+    <p>Money is integer cents everywhere with a <code>Money</code> newtype and
+      formatter; no float touches a total. Tax is flat per country on the
+      discounted item total (US 8%, CA 5%, GB 20%, others 0%), and two fixed
+      shipping methods replace the carrier calculator. Order state is a Rust
+      enum with an explicit transition table.</p>
+    <p>The payment row is written at the payment step. If completing later
+      fails, for example stock runs out at complete, an order at
+      <code>confirm</code> stays at <code>confirm</code> with its authorized
+      payment. Retrying complete after restock reuses that payment instead of
+      authorizing twice. An order still at <code>payment</code> with an
+      authorized payment can also complete directly.</p>
+
+    <h2>What the checks show</h2>
+    <p>On 2026-12-18, with target folder <code>D:/huginn-target</code>:</p>
+    <ul>
+      <li><strong>17 tests pass:</strong> 8 unit and 9 app tests.</li>
+      <li><code>cargo fmt --check</code> passes.</li>
+      <li><code>cargo clippy --all-targets -- -D warnings</code> passes.</li>
+      <li>Unit tests cover money formatting and parsing, order state steps,
+        promotion checks, slugs and flat tax, all 16 tables, SQLite schema
+        creation, Argon2 and the route table.</li>
+      <li>App tests drive the real router, controllers, ORM, sessions, CSRF and
+        templates through <code>Application::call</code> with an in-memory
+        database.</li>
+    </ul>
+    <p>The nine app tests cover catalog, taxon, search, tied-timestamp paging
+      and draft hiding; sign-up/in/out and validation; guest cart stock limits
+      and adoption merge; promotions apply, reject, replace and remove; full
+      guest checkout with stock decrement, payment, promotion use and
+      idempotent complete; checkout guards; order history and admin management
+      with non-admin 403s; stock-shortage recovery; and seed counts.</p>
+
+    <h2>Limits and unfinished work</h2>
+    <ul>
+      <li><strong>No confirmation e-mail.</strong> <code>iron-mail</code> is
+        not wired in and no message is sent.</li>
+      <li><strong>Billing copies shipping.</strong> No separate billing form.</li>
+      <li><strong>Admin gaps.</strong> No promotion UI, no option-value
+        assignment for new variants, cancel-only order state updates, no
+        completed-order cancel, refund or return money movement.</li>
+      <li><strong>Simplified engines.</strong> Flat tax, fixed shipping
+        methods, USD orders, fake payment gateway only.</li>
+      <li><strong>Concurrency and persistence.</strong> Read-modify-write stock
+        and promotion counts, no row locks. SQLite schema is tested; app tests
+        use the in-memory adapter and there is no multi-process test.</li>
+      <li><strong>Unviewed UI.</strong> Pages were checked as rendered HTML,
+        not viewed in a browser; check layout, spacing and mobile width
+        manually.</li>
+    </ul>
+
+    <h2>Read next</h2>
+    <ul>
+      <li><a href="../solidus/README.md">Solidus README</a></li>
+      <li><a href="../solidus/docs/ARCHITECTURE.md">Architecture</a></li>
+      <li><a href="../solidus/docs/OPERATIONS.md">Operations</a></li>
+      <li><a href="../solidus/docs/TESTING.md">Testing</a></li>
+      <li><a href="../docs/port-specs/solidus.md">Solidus specification</a></li>
+      <li><a href="lobsters-on-iron.html">Lobsters on iron</a></li>
+      <li><a href="../APPS.md">App and contribution map</a></li>
+    </ul>
+  </main>
+
+  <footer class="wrap">
+    <a href="index.html">Build log</a>
+    <a href="../README.md">Workspace README</a>
+    <a href="../APPS.md">App map</a>
+  </footer>
+</body>
+</html>

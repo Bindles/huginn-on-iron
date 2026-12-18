@@ -1,0 +1,47 @@
+<%= render "/shared/errors" %>
+
+<label for="product_name">
+  Name
+  <input id="product_name" type="text" name="product[name]" value="<%= @form_product.name %>" maxlength="160" required>
+</label>
+
+<div class="form-grid">
+  <label for="product_slug">
+    Slug <span class="label-note">(blank builds it from the name)</span>
+    <input id="product_slug" type="text" name="product[slug]" value="<%= @form_product.slug %>" placeholder="classic-cotton-tee">
+  </label>
+  <label for="product_status">
+    Status
+    <select id="product_status" name="product[status]">
+      <option value="active" <% if @form_product.status == "active" %>selected<% end %>>Active (public)</option>
+      <option value="draft" <% if @form_product.status == "draft" %>selected<% end %>>Draft</option>
+      <option value="archived" <% if @form_product.status == "archived" %>selected<% end %>>Archived</option>
+    </select>
+  </label>
+</div>
+
+<label for="product_description">
+  Description
+  <textarea id="product_description" name="product[description]" rows="5"><%= @form_product.description %></textarea>
+</label>
+
+<div class="form-grid">
+  <label for="product_available_on">
+    Available from <span class="label-note">(optional RFC 3339, e.g. 2026-12-20T00:00:00Z)</span>
+    <input id="product_available_on" type="text" name="product[available_on]" value="<%= @form_product.available_on %>">
+  </label>
+  <label for="product_discontinue_on">
+    Discontinue on <span class="label-note">(optional RFC 3339)</span>
+    <input id="product_discontinue_on" type="text" name="product[discontinue_on]" value="<%= @form_product.discontinue_on %>">
+  </label>
+</div>
+
+<label for="taxon_id">
+  Taxon <span class="label-note">(optional browse category)</span>
+  <select id="taxon_id" name="taxon_id">
+    <option value="">None</option>
+    <% @taxons.each do |taxon| %>
+      <option value="<%= taxon.id %>" <% if @taxon_id == taxon.id %>selected<% end %>><%= taxon.name %></option>
+    <% end %>
+  </select>
+</label>

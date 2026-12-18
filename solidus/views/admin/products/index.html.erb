@@ -1,0 +1,42 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>Products</h1>
+    <p class="lede">Create, edit and remove products and their variants.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button" href="/admin/products/new">New product</a>
+    <a class="button ghost" href="/admin/stock">Stock</a>
+    <a class="button ghost" href="/admin/orders">Orders</a>
+  </div>
+</section>
+
+<% if @products.empty? %>
+  <section class="empty-state">
+    <h2>No products</h2>
+    <p>Create a product with a first variant to start selling.</p>
+    <a class="button" href="/admin/products/new">New product</a>
+  </section>
+<% else %>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Product</th><th>Status</th><th>Variants</th><th>From</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% @products.each do |product| %>
+          <tr>
+            <td>
+              <a class="row-title" href="<%= product.edit_path %>"><%= product.name %></a>
+              <span class="row-sub"><%= product.slug %></span>
+            </td>
+            <td><span class="badge"><%= product.status_label %></span></td>
+            <td><%= product.variant_count %></td>
+            <td><%= product.price_formatted %></td>
+            <td class="row-actions"><a href="<%= product.edit_path %>">Edit</a></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

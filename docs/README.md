@@ -15,21 +15,40 @@ This folder holds the clean-room specifications and shared project notes.
 |---|---|---|
 | [port-specs/README.md](port-specs/README.md) | Method, framework evidence and build order | Current |
 | [port-specs/huginn.md](port-specs/huginn.md) | Huginn | Implemented |
-| [port-specs/lobsters.md](port-specs/lobsters.md) | Lobsters | Specification |
-| [port-specs/solidus.md](port-specs/solidus.md) | Solidus | Specification |
+| [port-specs/lobsters.md](port-specs/lobsters.md) | Lobsters | Implemented |
+| [port-specs/solidus.md](port-specs/solidus.md) | Solidus | Working core |
 | [port-specs/API-PROBE.md](port-specs/API-PROBE.md) | Framework API probe | Reference |
 
 ## App documentation
 
-Huginn's detailed documents live with the app:
+Detailed documents live with each app.
+
+**Huginn:**
 
 - [App README](../huginn/README.md)
 - [Architecture](../huginn/docs/ARCHITECTURE.md)
-- [API probe README](../api-probe/README.md) — tested iron reference harness
-- [API probe notes](port-specs/API-PROBE.md) — framework corrections
 - [Operations](../huginn/docs/OPERATIONS.md)
 - [Agent options](../huginn/docs/AGENT-OPTIONS.md)
 - [Testing](../huginn/docs/TESTING.md)
+
+**Lobsters:**
+
+- [App README](../lobsters/README.md)
+- [Architecture](../lobsters/docs/ARCHITECTURE.md)
+- [Operations](../lobsters/docs/OPERATIONS.md)
+- [Testing](../lobsters/docs/TESTING.md)
+
+**Solidus:**
+
+- [App README](../solidus/README.md)
+- [Architecture](../solidus/docs/ARCHITECTURE.md)
+- [Operations](../solidus/docs/OPERATIONS.md)
+- [Testing](../solidus/docs/TESTING.md)
+
+**Reference:**
+
+- [API probe README](../api-probe/README.md) — tested iron reference harness
+- [API probe notes](port-specs/API-PROBE.md) — framework corrections
 
 ## Documentation rules
 

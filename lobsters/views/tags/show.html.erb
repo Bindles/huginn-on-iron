@@ -1,0 +1,26 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Tag</p>
+    <h1>#<%= @tag.name %></h1>
+    <p class="lede"><%= @tag.description %><% if @tag.description %> · <% end %><%= pluralize(@story_count, "story") %>.</p>
+  </div>
+  <div class="head-actions">
+    <a class="button ghost" href="/tags">All tags</a>
+    <a class="button" href="/stories/new">Submit a story</a>
+  </div>
+</section>
+
+<% if @stories.empty? %>
+  <section class="empty-state">
+    <h2>No stories with this tag</h2>
+    <p>Be the first to submit a story tagged <code><%= @tag.name %></code>.</p>
+    <a class="button" href="/stories/new">Submit a story</a>
+  </section>
+<% else %>
+  <div class="story-list">
+    <% @stories.each do |story| %>
+      <%= render "/stories/story_row", story: story %>
+    <% end %>
+  </div>
+  <%= render "/shared/pager" %>
+<% end %>

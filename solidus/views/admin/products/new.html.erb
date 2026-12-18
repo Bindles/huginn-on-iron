@@ -1,0 +1,46 @@
+<p class="back-link"><a href="/admin/products">← All products</a></p>
+
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Admin</p>
+    <h1>New product</h1>
+    <p class="lede">Every new product needs one starting variant so it can be sold.</p>
+  </div>
+</section>
+
+<form method="post" action="/admin/products" class="stack narrow-form">
+  <input type="hidden" name="authenticity_token" value="<%= csrf_token %>">
+  <section class="panel stack">
+    <h2>Product details</h2>
+    <%= render "/admin/products/fields" %>
+  </section>
+
+  <section class="panel stack">
+    <h2>First variant</h2>
+    <div class="form-grid">
+      <label for="variant_sku">
+        SKU
+        <input id="variant_sku" type="text" name="variant_sku" value="<%= @form_variant.sku %>" placeholder="TEE-XL" required>
+      </label>
+      <label for="variant_price">
+        Price <span class="label-note">(dollars, e.g. 19.95)</span>
+        <input id="variant_price" type="text" name="variant_price" value="<%= @form_variant.price %>" placeholder="19.95" required>
+      </label>
+    </div>
+    <div class="form-grid">
+      <label for="variant_stock_count">
+        Stock count
+        <input id="variant_stock_count" type="number" name="variant_stock_count" value="<%= @form_variant.stock_count %>" min="0">
+      </label>
+      <label class="checkbox">
+        <input type="checkbox" name="variant_track_inventory" value="1" <% if @form_variant.track_inventory %>checked<% end %>>
+        Track inventory for this variant
+      </label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <button class="button" type="submit">Create product</button>
+    <a class="button ghost" href="/admin/products">Cancel</a>
+  </div>
+</form>

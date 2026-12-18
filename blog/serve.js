@@ -11,12 +11,16 @@ function isAllowed(relative) {
     relative === "/README.md" ||
     relative === "/APPS.md" ||
     relative === "/huginn/README.md" ||
+    relative === "/lobsters/README.md" ||
+    relative === "/solidus/README.md" ||
     relative === "/api-probe/README.md" ||
     ((relative.startsWith("/api-probe/src/") ||
       relative.startsWith("/api-probe/tests/")) &&
       relative.endsWith(".rs")) ||
     (relative.startsWith("/docs/") && relative.endsWith(".md")) ||
-    (relative.startsWith("/huginn/docs/") && relative.endsWith(".md"))
+    (relative.startsWith("/huginn/docs/") && relative.endsWith(".md")) ||
+    (relative.startsWith("/lobsters/docs/") && relative.endsWith(".md")) ||
+    (relative.startsWith("/solidus/docs/") && relative.endsWith(".md"))
   );
 }
 

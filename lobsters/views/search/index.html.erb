@@ -1,0 +1,38 @@
+<section class="page-head">
+  <div>
+    <p class="eyebrow">Search</p>
+    <h1>Find a story</h1>
+    <p class="lede">Search story titles. The match is case-insensitive.</p>
+  </div>
+</section>
+
+<form method="get" action="/search" class="filters">
+  <div class="filter-field search">
+    <label for="q">Title contains</label>
+    <input type="text" name="q" id="q" value="<%= @query %>" placeholder="rust, database, release...">
+  </div>
+  <button class="button" type="submit">Search</button>
+</form>
+
+<% if @query != "" %>
+  <p class="list-count"><%= pluralize(@story_count, "story") %> matching <strong><%= @query %></strong>.</p>
+  <% if @stories.empty? %>
+    <section class="empty-state">
+      <h2>No matching stories</h2>
+      <p>No visible story title contains <code><%= @query %></code>.</p>
+      <a class="button ghost" href="/search">Clear search</a>
+    </section>
+  <% else %>
+    <div class="story-list">
+      <% @stories.each do |story| %>
+        <%= render "/stories/story_row", story: story %>
+      <% end %>
+    </div>
+    <%= render "/shared/pager" %>
+  <% end %>
+<% else %>
+  <section class="empty-state">
+    <h2>Search the archive</h2>
+    <p>Type a word from a story title above to find it.</p>
+  </section>
+<% end %>
