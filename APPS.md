@@ -72,6 +72,7 @@ architecture notes, operations notes, tests and blog post.
 | 2026-12-09 | Published the workspace to GitHub with `main` and tag `v0.1.0` | [`README.md`](README.md), [`APPS.md`](APPS.md) | `af43b1e` | Remote refs match local HEAD and tag |
 | 2026-12-09 | Finalized the iron API probe reference: README, coverage table, corrections, blog post, served docs and mobile blog header | [`api-probe/`](api-probe/), [`docs/`](docs/), [`blog/`](blog/), [`README.md`](README.md) | `55828ae` | 17 probe tests; 35 app tests; 202 local links; blog pages and probe examples served with HTTP 200 |
 | 2026-12-18 | Added the cross-process queue lock and a real two-process scheduler and queue test; documented SQLite multi-process operation | [`huginn/`](huginn/), [`APPS.md`](APPS.md), [`docs/`](docs/), [`blog/`](blog/) | `9e1ed26`, `6a59e56` | 36 tests pass; fmt and clippy clean; two live processes produced 15 runs, 15 events and 14 HTTP requests once |
+| 2026-12-18 | Polished and optimized Huginn list queries, job runtimes and filtered empty states; extended paging and delete-cleanup coverage | [`huginn/`](huginn/), [`docs/`](docs/) | `68c6f9e` | 36 tests pass; fmt and clippy clean; filtered paging with tied timestamps and link cleanup verified |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template
