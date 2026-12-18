@@ -274,8 +274,9 @@ uses an in-process tokio listener, not a public network dependency.
 - 4 app tests.
 - 6 pipeline tests.
 - 1 multi-process test: two live `huginn` processes share one SQLite database
-  and one locked queue file, with four scheduled agents and six pre-queued jobs
-  producing exactly 10 runs.
+  and one locked queue file. Eight scheduled agents behind a claim barrier, six
+  pre-queued jobs and a linked receiver produce exactly 15 runs, 15 events and
+  14 HTTP requests.
 
 `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass. The app starts against the persisted development database. The README and
 detailed documents are in [`huginn/docs/`](../../huginn/docs), and the

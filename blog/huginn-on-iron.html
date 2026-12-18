@@ -117,9 +117,12 @@
     <h2>Update: two-process run</h2>
     <p>A third pass on 2026-12-18 added an OS file lock around the queue file and
       a real two-process test. It starts two <code>huginn</code> processes on one
-      SQLite database and one shared queue, with four due agents and six
-      pre-queued jobs. Both processes serve HTTP; the test records exactly 10
-      runs, 10 events and 10 HTTP requests, with no leftover claim.</p>
+      SQLite database and one shared queue, with eight due agents behind a claim
+      barrier, six pre-queued jobs and a linked receiver. Both processes serve
+      HTTP, load the same due list behind a claim barrier and try to claim it;
+      the test records exactly 15 runs, 15 events and 14 HTTP requests, with one
+      claim per agent and no leftover claim. The linked receiver also exercises
+      an enqueue from inside a running job while the queue lock is held.</p>
 
     <h2>Limits</h2>
     <ul>

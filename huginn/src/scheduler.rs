@@ -50,6 +50,9 @@ pub async fn tick_once(db: &Database, queue: &Queue) -> Result<usize> {
         .all()
         .await?;
 
+    #[cfg(debug_assertions)]
+    test_claim_barrier().await;
+
     let mut claimed = 0;
     for agent in due {
         let Some(id) = agent.id else {
@@ -162,6 +165,26 @@ pub async fn release_claim(db: &Database, agent_id: i64, token: &str) -> Result<
         claim.destroy(db).await?;
     }
     Ok(())
+}
+
+/// Debug-build test hook: both app processes load the due list, write a ready
+/// marker and wait for the test to open the gate before claiming. Release
+/// builds do nothing here.
+#[cfg(debug_assertions)]
+async fn test_claim_barrier() {
+    let Ok(dir) = std::env::var("HUGINN_TEST_CLAIM_BARRIER") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    let _ = std::fs::create_dir_all(&dir);
+    let marker = dir.join(format!("ready-{}", std::process::id()));
+    if std::fs::write(&marker, b"ready").is_err() {
+        return;
+    }
+    let go = dir.join("go");
+    while !go.exists() {
+        tokio::time::sleep(Duration::from_millis(2)).await;
+    }
 }
 
 fn plus_minutes(now: &str, minutes: i64) -> Result<String> {

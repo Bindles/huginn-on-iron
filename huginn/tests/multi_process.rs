@@ -1,9 +1,9 @@
 //! Two real app processes share one SQLite database and one file queue.
 //!
 //! The test starts the compiled `huginn` binary twice with different ports.
-//! One set of due agents tests the scheduler claim race. A second set of
-//! `never` agents has jobs already written to the queue, so both processes
-//! would run the same jobs if the queue were not cross-process safe.
+//! Due agents test the scheduler claim race behind a debug barrier, and
+//! pre-queued jobs plus a linked receiver test the shared queue, including an
+//! enqueue from inside a running job.
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use huginn::jobs::{file_queue, RunAgentJob};
-use huginn::models::{Agent, AgentClaim, Event, Run, User};
+use huginn::models::{Agent, AgentClaim, Event, Link, Run, User};
 use iron::prelude::*;
 use serde_json::json;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -73,7 +73,14 @@ fn logs(dir: &Path) -> String {
     text
 }
 
-fn spawn_app(dir: &Path, name: &str, port: u16, database: &str, queue: &str) -> Child {
+fn spawn_app(
+    dir: &Path,
+    name: &str,
+    port: u16,
+    database: &str,
+    queue: &str,
+    barrier: &Path,
+) -> Child {
     let log = File::create(dir.join(format!("{name}.log"))).unwrap();
     let errors = log.try_clone().unwrap();
     Command::new(env!("CARGO_BIN_EXE_huginn"))
@@ -83,6 +90,7 @@ fn spawn_app(dir: &Path, name: &str, port: u16, database: &str, queue: &str) -> 
         .env("IRON_ENV", "development")
         .env("IRON_DATABASE", database)
         .env("HUGINN_QUEUE_PATH", queue)
+        .env("HUGINN_TEST_CLAIM_BARRIER", forward(barrier))
         .stdout(Stdio::from(log))
         .stderr(Stdio::from(errors))
         .spawn()
@@ -115,11 +123,20 @@ async fn website_agent(
     agent.id.unwrap()
 }
 
+fn child_exit(children: &mut Children) -> Option<std::process::ExitStatus> {
+    children
+        .0
+        .iter_mut()
+        .find_map(|child| child.try_wait().ok().flatten())
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn two_processes_share_the_scheduler_claims_and_the_queue() {
     let dir = temp_dir();
     let sqlite_path = dir.join("shared.sqlite3");
     let queue_path = dir.join("queue.json");
+    let barrier = dir.join("barrier");
+    std::fs::create_dir_all(&barrier).unwrap();
     let database_env = format!("sqlite:{}", forward(&sqlite_path));
     let queue_env = forward(&queue_path);
 
@@ -165,9 +182,9 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
     });
     let page_url = format!("{base_url}/page");
 
-    // Four due agents: both schedulers see them and race to claim them.
+    // Eight due agents: both schedulers load them and wait at the barrier.
     let mut scheduled_ids = Vec::new();
-    for index in 0..4 {
+    for index in 0..8 {
         scheduled_ids.push(
             website_agent(
                 &db,
@@ -180,6 +197,34 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
             .await,
         );
     }
+
+    // A trigger receiver linked to the first scheduled source. The source's
+    // RunAgentJob enqueues a ReceiveEventJob while it holds the active queue
+    // adapter and its OS lock.
+    let mut receiver = Agent {
+        user_id,
+        kind: "trigger".into(),
+        name: "Linked receiver".into(),
+        options: json!({
+            "kind": "trigger",
+            "path": "title",
+            "op": "eq",
+            "value": "Shared work"
+        }),
+        schedule: "never".into(),
+        keep_events: 10,
+        ..Agent::default()
+    };
+    receiver.save(&db).await.unwrap();
+    let receiver_id = receiver.id.unwrap();
+    Link {
+        source_id: scheduled_ids[0],
+        receiver_id,
+        ..Link::default()
+    }
+    .save(&db)
+    .await
+    .unwrap();
 
     // Six never agents with pending manual jobs already on disk. A single
     // process file adapter would load the same six jobs in both processes.
@@ -212,9 +257,11 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
     let port_one = free_port();
     let port_two = free_port();
     let mut children = Children(vec![
-        spawn_app(&dir, "one", port_one, &database_env, &queue_env),
-        spawn_app(&dir, "two", port_two, &database_env, &queue_env),
+        spawn_app(&dir, "one", port_one, &database_env, &queue_env, &barrier),
+        spawn_app(&dir, "two", port_two, &database_env, &queue_env, &barrier),
     ]);
+    let pid_one = children.0[0].id();
+    let pid_two = children.0[1].id();
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_millis(500))
@@ -237,35 +284,67 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
             ready = true;
             break;
         }
-        if let Some(exit) = children
-            .0
-            .iter_mut()
-            .find_map(|child| child.try_wait().ok().flatten())
-        {
+        if let Some(exit) = child_exit(&mut children) {
             panic!("a child process exited early with {exit}:\n{}", logs(&dir));
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
     }
     assert!(ready, "both processes did not start:\n{}", logs(&dir));
 
+    // Both schedulers must have loaded the due list before the gate opens.
+    let marker_one = barrier.join(format!("ready-{pid_one}"));
+    let marker_two = barrier.join(format!("ready-{pid_two}"));
     let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+    while !(marker_one.exists() && marker_two.exists()) {
+        if tokio::time::Instant::now() >= deadline {
+            panic!(
+                "both processes did not reach the claim barrier:\n{}",
+                logs(&dir)
+            );
+        }
+        if let Some(exit) = child_exit(&mut children) {
+            panic!("a child process exited early with {exit}:\n{}", logs(&dir));
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    std::fs::write(barrier.join("go"), b"go").unwrap();
+
+    // All eight claims must exist before the queued jobs reach the scheduled
+    // agents. Both processes loaded this due list behind the barrier, so both
+    // attempted to claim every agent; only one live claim per agent survives.
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
     loop {
-        let runs = Run::query(&db).count().await.unwrap();
-        let got = hits.load(Ordering::SeqCst) as u64;
-        if runs == 10 && got == 10 {
+        let claims = AgentClaim::query(&db).count().await.unwrap();
+        if claims == 8 {
             break;
         }
         if tokio::time::Instant::now() >= deadline {
             panic!(
-                "expected 10 runs and 10 HTTP requests; got {runs} runs and {got} requests\n{}",
+                "expected 8 live claims after the barrier; got {claims}\n{}",
                 logs(&dir)
             );
         }
-        if let Some(exit) = children
-            .0
-            .iter_mut()
-            .find_map(|child| child.try_wait().ok().flatten())
-        {
+        if let Some(exit) = child_exit(&mut children) {
+            panic!("a child process exited early with {exit}:\n{}", logs(&dir));
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(20);
+    loop {
+        let runs = Run::query(&db).count().await.unwrap();
+        let events = Event::query(&db).count().await.unwrap();
+        let got = hits.load(Ordering::SeqCst) as u64;
+        if runs == 15 && events == 15 && got == 14 {
+            break;
+        }
+        if tokio::time::Instant::now() >= deadline {
+            panic!(
+                "expected 15 runs, 15 events and 14 HTTP requests; got {runs} runs, {events} events and {got} requests\n{}",
+                logs(&dir)
+            );
+        }
+        if let Some(exit) = child_exit(&mut children) {
             panic!("a child process exited early with {exit}:\n{}", logs(&dir));
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -276,12 +355,12 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
     let runs = Run::query(&db).count().await.unwrap();
     let events = Event::query(&db).count().await.unwrap();
     let requests = hits.load(Ordering::SeqCst);
-    assert_eq!(runs, 10, "each agent ran exactly once:\n{}", logs(&dir));
-    assert_eq!(events, 10, "each run stored one event:\n{}", logs(&dir));
+    assert_eq!(runs, 15, "each job ran exactly once:\n{}", logs(&dir));
+    assert_eq!(events, 15, "each run stored one event:\n{}", logs(&dir));
     assert_eq!(
         requests,
-        10,
-        "each queued job fetched once:\n{}",
+        14,
+        "each polling agent fetched once:\n{}",
         logs(&dir)
     );
     assert_eq!(
@@ -290,7 +369,11 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
         "all scheduler claims were released"
     );
 
-    for id in scheduled_ids.iter().chain(queued_ids.iter()) {
+    for id in scheduled_ids
+        .iter()
+        .chain(queued_ids.iter())
+        .chain([&receiver_id])
+    {
         let agent_runs = Run::query(&db)
             .where_eq("agent_id", *id)
             .all()
@@ -300,10 +383,13 @@ async fn two_processes_share_the_scheduler_claims_and_the_queue() {
         assert_eq!(agent_runs[0].status, "succeeded");
         let agent_events = Event::query(&db)
             .where_eq("agent_id", *id)
-            .count()
+            .all()
             .await
             .unwrap();
-        assert_eq!(agent_events, 1, "agent {id} stored one event");
+        assert_eq!(agent_events.len(), 1, "agent {id} stored one event");
+        if *id == receiver_id {
+            assert_eq!(agent_events[0].payload["title"], "Shared work");
+        }
         assert!(Agent::find(&db, *id).await.unwrap().last_error.is_none());
     }
 

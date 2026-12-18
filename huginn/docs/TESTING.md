@@ -114,22 +114,34 @@ The tests also assert the retention and memory cases:
 `tests/multi_process.rs` starts two real `huginn` processes on different ports
 against one SQLite database and one queue file:
 
-1. The test seeds four due `hourly` website agents and six `never` agents.
+1. The test seeds eight due `hourly` website agents, six `never` website agents
+   and a trigger receiver linked to one scheduled source.
 2. It writes six manual run jobs to the shared queue before either process
    starts.
 3. Both processes must serve `/sessions/new` with HTTP 200.
-4. A local HTTP peer delays each response by 80 ms and counts requests.
-5. The test waits for 10 runs and 10 requests, then checks:
-   - exactly 10 runs, 10 events and 10 requests in total;
-   - each of the 10 agents has one succeeded run and one event;
+4. In debug builds the test sets `HUGINN_TEST_CLAIM_BARRIER`. Both processes
+   load the due-agent list, write a ready marker and wait for a gate file.
+   After both are HTTP-ready, the test opens the gate so both schedulers start
+   claiming from the same due list.
+5. A local HTTP peer delays each response by 80 ms and counts requests.
+6. The test waits for 15 runs, 15 events and 14 requests, then checks:
+   - eight live claims exist while the jobs run, one per scheduled agent;
+   - exactly 15 runs, 15 events and 14 HTTP requests in total (the trigger
+     receiver makes no HTTP request);
+   - each of the 14 polling agents and the receiver has one succeeded run and
+     one event;
    - no scheduler claim is left behind;
    - both processes still serve HTTP 200;
    - after both processes stop, the shared queue is empty.
 
-The four scheduled agents prove that the unique `agent_claims` index stops a
-double claim by two schedulers. The six pre-queued jobs prove the queue lock:
-without it, both processes would load the same jobs and run them twice. The
-test uses SQLite because the JSON database adapter is single-process.
+The barrier makes both schedulers load the same due agents before either
+claims. Both then attempt the claims; the unique `agent_claims` index leaves
+one live claim per agent and no duplicate job. The six pre-queued jobs prove
+the queue lock: without it,
+both processes would load the same jobs and run them twice. The linked source
+enqueues its `ReceiveEventJob` while its `RunAgentJob` holds the active file
+queue adapter and OS lock, so the test also covers reentrant enqueue. The test
+uses SQLite because the JSON database adapter is single-process.
 
 ## What is not proven
 
@@ -177,10 +189,14 @@ without migrations would not enforce the claim rule.
 ### Multi-process fixture
 
 `tests/multi_process.rs` starts `CARGO_BIN_EXE_huginn` twice. It puts the SQLite
-database, queue file, lock file and process logs in a unique folder under the
-system temp directory. The test seeds a user before startup so the processes do
-not race the first-run admin seed. A guard kills and waits on both children,
-including when an assertion fails.
+database, queue file, lock file, barrier files and process logs in a unique
+folder under the system temp directory. The test seeds a user before startup so
+the processes do not race the first-run admin seed. A guard kills and waits on
+both children, including when an assertion fails.
+
+The `HUGINN_TEST_CLAIM_BARRIER` gate is compiled into debug builds only. It
+pauses `tick_once` after the due query until the parent writes the gate file;
+release builds ignore the variable.
 
 ## Manual check
 
@@ -223,9 +239,9 @@ On 2026-12-18:
 - `cargo fmt --check` passed.
 - `cargo clippy --all-targets -- -D warnings` passed.
 - The multi-process test ran two live `huginn` processes on one SQLite database
-  and one shared queue. Four scheduled agents and six pre-queued jobs produced
-  exactly 10 runs, 10 events and 10 HTTP requests, with no duplicate run and
-  no leftover claim.
+  and one shared queue. Eight scheduled agents behind the claim barrier, six
+  pre-queued jobs and a linked receiver produced exactly 15 runs, 15 events and
+  14 HTTP requests, with one claim per agent and no duplicate run.
 
 Earlier checks on 2026-12-09:
 

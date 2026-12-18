@@ -7,6 +7,7 @@ pub mod jobs;
 pub mod migrations;
 pub mod models;
 pub mod propagation;
+mod queue;
 pub mod routes;
 pub mod runtime;
 pub mod schedule;

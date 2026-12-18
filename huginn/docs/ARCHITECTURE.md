@@ -34,7 +34,8 @@ Those pieces live in the app:
 | Migrations | `src/migrations.rs` | Tables, indexes and unique constraints |
 | Schedules | `src/schedule.rs` | Parse intervals and compute the next run |
 | Scheduler | `src/scheduler.rs` | Due query, claims, lease renewal, tick loop |
-| Jobs | `src/jobs.rs` | `RunAgentJob`, `ReceiveEventJob`, cross-process queue adapter |
+| Jobs | `src/jobs.rs` | `RunAgentJob`, `ReceiveEventJob`, enqueue helpers |
+| Queue | `src/queue.rs` | Cross-process file lock and `SharedFileAdapter` |
 | Runtime | `src/runtime.rs` | One process-wide database, queue and HTTP client |
 | Agents | `src/agents/mod.rs` | Five handlers, run pipeline, memory and retention |
 | Propagation | `src/propagation.rs` | Link lookup, payload carry and hop limit |
@@ -325,7 +326,7 @@ dedupe.
 ## Queue storage
 
 `iron_jobs::FileAdapter` is single-process only: it keeps the job list in
-memory and has no file lock. `jobs::file_queue` wraps it in `SharedFileAdapter`:
+memory and has no file lock. `queue.rs` wraps it in `SharedFileAdapter`:
 
 1. Every queue operation takes an exclusive OS lock on `<queue path>.lock`.
 2. Under the lock it opens a fresh `FileAdapter`, registers both job codecs and
@@ -385,6 +386,9 @@ once. Only one job runs at a time across processes sharing the file.
 - **Scheduler in the web process.** The scheduler and worker live in each web
   process. Multiple app processes with SQLite and the locked queue are tested;
   there is no separate worker role. The JSON database remains single-process.
+- **Serialized file queue.** The OS lock is held while a job runs, so jobs run
+  one at a time across all processes sharing the queue. An enqueue in another
+  process waits for that job to finish.
 - **Application scheduler.** The framework has no cron. Keeping the loop in app
   code avoids a framework change.
 - **JSON options.** A typed enum validates and serialises the JSON column. A

@@ -145,8 +145,10 @@ HUGINN_QUEUE_PATH=huginn/db/queue.json PORT=3006 \
 Each process serves HTTP and runs the scheduler and queue worker. The unique
 `agent_claims` index prevents a double scheduled claim. The queue uses an OS
 lock on `<HUGINN_QUEUE_PATH>.lock`, so only one process opens and changes the
-queue file at a time. Jobs that enqueue follow-up work reuse the active adapter;
-other processes wait for the lock.
+queue file at a time. Jobs that enqueue follow-up work reuse the active adapter.
+The lock is held while a job runs, so an enqueue in another process (for example
+**Run now**) waits for the current job to finish. Only one job runs at a time
+across all processes sharing the queue.
 
 For a fresh database, start one process first so migrations and the first admin
 seed complete, then start the extra processes. Stop every process before a
@@ -243,9 +245,9 @@ live copy can be inconsistent.
 
 ### Restore
 
-1. Stop the server.
+1. Stop every app process.
 2. Replace the database and queue with the backup.
-3. Start the server.
+3. Start the app.
 4. Check the agent list and run a manual test.
 
 A queue from another database can reference old ids. If you restore only the
@@ -270,9 +272,10 @@ The next start creates empty tables and seeds the first-run admin. It uses
 
 ### Move the data
 
-Stop the server, copy the database file and queue, and configure the new path
-with `IRON_DATABASE`. Keep the queue with the database that its ids refer to.
-The JSON store has no external service dependency.
+Stop every app process, copy the database file and queue, and configure the new
+paths with `IRON_DATABASE` and `HUGINN_QUEUE_PATH`. Keep the queue with the
+database that its ids refer to. The JSON store has no external service
+dependency.
 
 ## Queue operations
 
@@ -292,7 +295,9 @@ set.
 - A restart reopens the file and keeps pending jobs.
 
 Only one job runs at a time across all app processes that share the queue
-file. To inspect pending work, stop every process and read the JSON queue. Do
+file, and the lock is held for the whole job. An enqueue in another process
+waits for that job to finish. To inspect pending work, stop every process and
+read the JSON queue. Do
 not edit it by hand. To clear a corrupt queue, stop every process, move the
 file and its `.lock` file aside, and start again. Pending propagation is lost;
 stored events remain.

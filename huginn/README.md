@@ -269,7 +269,8 @@ huginn/
 │   ├── migrations.rs      ten tables and indexes
 │   ├── schedule.rs        schedule parsing and next run
 │   ├── scheduler.rs       claim, renew, release, tick loop
-│   ├── jobs.rs            run and receive jobs, queue adapters
+│   ├── jobs.rs            run and receive jobs, enqueue helpers
+│   ├── queue.rs           cross-process file queue lock and adapter
 │   ├── propagation.rs     hop limit and receiver dispatch
 │   ├── runtime.rs         process-wide database and queue handles
 │   ├── agents/mod.rs      five handlers and the run pipeline
