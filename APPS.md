@@ -29,7 +29,8 @@ architecture notes, operations notes, tests and blog post.
 
 - The workspace is a Git repository on branch `main`. It has no remote yet.
 - First commit: `254f294` (93 files: app, tests, docs, map and blog).
-- Release tag: `v0.1.0` marks the completed app and documentation.
+- Release tag: `v0.1.0` marks the final polished commit with both code
+  projects, tests, documentation, blog and map.
 - `vendor/iron` is a Git submodule at
   [`f2644243e414bc86c9c1cccc822fa980d4de581d`](https://github.com/Bindles/iron/tree/f2644243e414bc86c9c1cccc822fa980d4de581d).
 - A fresh checkout needs:
@@ -66,6 +67,8 @@ architecture notes, operations notes, tests and blog post.
 | 2026-12-08 | Built the complete Huginn port: five agents, auth, scheduler, queue, propagation, scenarios, UI | [`huginn/`](huginn/) | `254f294` | App test suite passed; fmt and clippy clean; live server check |
 | 2026-12-08 | Added durable RSS dedupe and digest state, Post formats, durable scheduler claims and retries | [`huginn/src/`](huginn/src/) | `254f294` | Unit and pipeline tests |
 | 2026-12-08 | Added the workspace README, app map, browsable blog and full app documentation | [`README.md`](README.md), [`APPS.md`](APPS.md), [`blog/`](blog/), [`huginn/docs/`](huginn/docs/) | `v0.1.0` | Local-link check passed in the committed archive; docs review |
+| 2026-12-09 | Polished the Huginn UI: responsive filters, tables and forms; readable run times; empty states; delete guards; validated first-run admin config | [`huginn/`](huginn/), [`blog/`](blog/) | `9ccb919`, `55828ae` | 35 tests; fmt and clippy clean; clean-database admin env checks; browser checks |
+| 2026-12-09 | Finalized the iron API probe reference: README, coverage table, corrections, blog post, served docs and mobile blog header | [`api-probe/`](api-probe/), [`docs/`](docs/), [`blog/`](blog/), [`README.md`](README.md) | `55828ae` | 17 probe tests; 35 app tests; 197 local links; blog pages served with HTTP 200 |
 | Earlier | Verified the framework API surface with a probe app | [`api-probe/`](api-probe/) | pre-repository | 17 probe tests at probe time |
 
 ## New app template
