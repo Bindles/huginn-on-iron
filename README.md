@@ -13,6 +13,7 @@ This workspace holds clean-room ports of Ruby web apps to
 
 | I want to... | Open |
 |---|---|
+| View, clone or back up the repository | <https://github.com/Bindles/huginn-on-iron> (public, `main` and tag `v0.1.0`) |
 | Run the finished app | [`huginn/README.md`](huginn/README.md) |
 | Use the iron API reference | [`api-probe/README.md`](api-probe/README.md) |
 | See every app, status and document | [`APPS.md`](APPS.md) |
@@ -30,7 +31,14 @@ Digest and Trigger. It includes agent CRUD, sign-in, schedules, a durable job
 queue, event propagation, scenarios, logs, event search and a server-rendered
 UI.
 
-This repository uses a Git submodule for iron. On a new checkout, run:
+The public repository is
+<https://github.com/Bindles/huginn-on-iron>. Clone it with its submodule:
+
+```sh
+git clone --recurse-submodules https://github.com/Bindles/huginn-on-iron.git
+```
+
+This repository uses a Git submodule for iron. On an existing checkout, run:
 
 ```sh
 git submodule update --init --recursive
