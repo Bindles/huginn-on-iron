@@ -232,13 +232,20 @@ fn lookup_transliteration(ch: char) -> Option<&'static str> {
 /// `transliterate`. ASCII characters are copied unchanged.
 pub fn transliterate(input: &str, replacement: &str) -> String {
     let mut out = String::with_capacity(input.len());
+    let mut last_was_letter = false;
     for ch in input.chars() {
         if ch.is_ascii() {
             out.push(ch);
+            last_was_letter = ch.is_ascii_alphabetic();
+        } else if matches!(ch, '\u{0300}'..='\u{036F}') && last_was_letter {
+            // Combining diacritics attach to the preceding base letter.
+            continue;
         } else if let Some(mapped) = lookup_transliteration(ch) {
             out.push_str(mapped);
+            last_was_letter = mapped.chars().any(|c| c.is_alphabetic());
         } else {
             out.push_str(replacement);
+            last_was_letter = false;
         }
     }
     out
@@ -262,6 +269,12 @@ impl Default for ParameterizeOptions<'_> {
     }
 }
 
+fn trim_separator(out: String, separator: &str) -> String {
+    let trimmed = out.strip_prefix(separator).unwrap_or(&out);
+    let trimmed = trimmed.strip_suffix(separator).unwrap_or(trimmed);
+    trimmed.to_string()
+}
+
 fn squeeze_separator(input: &str, separator: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;
@@ -274,9 +287,37 @@ fn squeeze_separator(input: &str, separator: &str) -> String {
         }
     }
     out.push_str(rest);
-    let trimmed = out.strip_prefix(separator).unwrap_or(&out);
-    let trimmed = trimmed.strip_suffix(separator).unwrap_or(trimmed);
-    trimmed.to_string()
+    trim_separator(out, separator)
+}
+
+/// Active Support builds its multi-character separator regex by appending
+/// `{2,}` to `Regexp.escape(separator)`. The quantifier therefore applies only
+/// to the last separator character, so collapse `prefix + last{2,}` runs.
+fn collapse_multi_separator(input: &str, separator: &str) -> String {
+    let mut chars = separator.chars();
+    let last = chars.next_back().expect("separator is not empty");
+    let prefix: String = chars.collect();
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while !rest.is_empty() {
+        if let Some(after_prefix) = rest.strip_prefix(prefix.as_str()) {
+            let mut after = after_prefix;
+            let mut count = 0usize;
+            while let Some(next) = after.strip_prefix(last) {
+                after = next;
+                count += 1;
+            }
+            if count >= 2 {
+                out.push_str(separator);
+                rest = after;
+                continue;
+            }
+        }
+        let ch = rest.chars().next().expect("rest is not empty");
+        out.push(ch);
+        rest = &rest[ch.len_utf8()..];
+    }
+    trim_separator(out, separator)
 }
 
 fn truncate_chars(input: &str, limit: usize) -> String {
@@ -304,8 +345,10 @@ pub fn parameterize_rails(input: &str, options: &ParameterizeOptions<'_>) -> Str
     }
     let mut out = if options.separator.is_empty() {
         replaced
-    } else {
+    } else if options.separator.chars().count() == 1 {
         squeeze_separator(&replaced, options.separator)
+    } else {
+        collapse_multi_separator(&replaced, options.separator)
     };
     if !options.preserve_case {
         out.make_ascii_lowercase();
@@ -2181,6 +2224,45 @@ mod tests {
                 }
             ),
             "alpha-beta"
+        );
+        assert_eq!(
+            parameterize_rails(
+                "a:b:c",
+                &ParameterizeOptions {
+                    separator: "ab",
+                    ..defaults
+                }
+            ),
+            "aababc"
+        );
+        assert_eq!(
+            parameterize_rails(
+                "a::b",
+                &ParameterizeOptions {
+                    separator: "ab",
+                    ..defaults
+                }
+            ),
+            "a"
+        );
+        assert_eq!(
+            parameterize_rails(
+                "aa:bb",
+                &ParameterizeOptions {
+                    separator: "aa",
+                    ..defaults
+                }
+            ),
+            "bb"
+        );
+    }
+
+    #[test]
+    fn transliterate_drops_combining_marks() {
+        assert_eq!(transliterate("e\u{301}", "?"), "e");
+        assert_eq!(
+            parameterize_rails("Cafe\u{301}", &ParameterizeOptions::default()),
+            "cafe"
         );
     }
 

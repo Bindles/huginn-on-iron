@@ -119,7 +119,11 @@ For untrusted text, use `rinku::auto_link_plain` or
 - `dentaku` evaluates expressions with caller-supplied limits on expression
   size. Non-finite arithmetic results return an error. Bulk solving reports
   cyclic or failed formulas explicitly (or as `Value::Undefined` in lenient
-  mode).
+  mode). Date/time values are normalized to UTC, and durations are typed
+  values; Ruby's local-timezone output, Rational display and random object-id
+  inspect strings are not reproduced. Rack request path/URI validation is the
+  caller's job when building `DetailedRequest`; the temporary differential
+  harness adds an adapter for some such edge cases.
 - `marcel` magic/XML/ZIP scans use bounded reads for deeply nested or large
   ZIP/XML content, so crafted files may fall back to a less specific type
   instead of unbounded scanning.

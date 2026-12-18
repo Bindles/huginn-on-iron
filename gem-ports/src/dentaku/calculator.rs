@@ -7,7 +7,7 @@ use super::eval::{evaluate_ast, standardize, EvalContext};
 use super::functions::{builtin_info, CustomFunction, FunctionCallback};
 use super::lexer::{tokenize, Token, TokenKind, TokenizeOptions};
 use super::parser::{parse_tokens, Ast, BinaryOp, Expr, UnaryOp};
-use super::types::{DentakuError, FunctionType, Value};
+use super::types::{lowercase_ruby, DentakuError, FunctionType, Value};
 
 #[derive(Debug, Clone)]
 pub struct CalculatorOptions {
@@ -229,8 +229,7 @@ impl Calculator {
         context: &HashMap<String, Value>,
     ) -> Result<Vec<String>, DentakuError> {
         let mut eval_context = EvalContext::new(self, context, true);
-        let deps = dependencies_expr(&mut eval_context, &ast.expr, &[])?;
-        Ok(unique(deps))
+        dependencies_expr(&mut eval_context, &ast.expr, &[])
     }
 
     /// Every identifier the formula can reference, ignoring memory, branching
@@ -327,7 +326,7 @@ impl Calculator {
     }
 
     pub fn add_callback(&mut self, name: &str, function: CustomFunction) -> &mut Self {
-        self.custom_functions.insert(name.to_lowercase(), function);
+        self.custom_functions.insert(lowercase_ruby(name), function);
         self.clear_cache();
         self
     }

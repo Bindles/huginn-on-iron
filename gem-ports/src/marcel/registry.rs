@@ -331,17 +331,65 @@ fn lookup_extension_table(extension: &str) -> Option<&'static str> {
 }
 
 /// Extract the Ruby `File.extname`-style extension without its leading dot.
-/// Returns `None` for hidden files with no extension and paths with NUL bytes.
+///
+/// Mirrors the Windows Ruby path scanner: `/` and `\\` separate directories,
+/// `:` ends an NTFS alternate-data-stream suffix, trailing dots/spaces are
+/// truncated, and trailing directory separators do not hide an earlier dot.
+/// Returns `None` for hidden files with no extension, trailing-dot names and
+/// paths with NUL bytes.
 pub(crate) fn path_extension(path: &str) -> Option<&str> {
     if path.contains('\0') {
         return None;
     }
-    let base = path.rsplit(['/', '\\']).next().unwrap_or(path);
-    let dot = base.rfind('.')?;
-    if dot == 0 || base[..dot].chars().all(|c| c == '.') {
+    fn is_dir_sep(byte: u8) -> bool {
+        byte == b'/' || byte == b'\\'
+    }
+    let bytes = path.as_bytes();
+    let mut trimmed_end = bytes.len();
+    while trimmed_end > 0 && is_dir_sep(bytes[trimmed_end - 1]) {
+        trimmed_end -= 1;
+    }
+    let basename_start = (0..trimmed_end)
+        .rev()
+        .find(|&index| is_dir_sep(bytes[index]))
+        .map_or(0, |index| index + 1);
+    let name = &bytes[basename_start..];
+    let mut p = 0usize;
+    while p < name.len() && name[p] == b'.' {
+        p += 1;
+    }
+    let mut ext_start: Option<usize> = None;
+    while p < name.len() {
+        let byte = name[p];
+        if byte == b'.' || byte == b' ' {
+            let last = p;
+            p += 1;
+            let mut dot = last;
+            while p < name.len() && (name[p] == b'.' || name[p] == b' ') {
+                if name[p] == b'.' {
+                    dot = p;
+                }
+                p += 1;
+            }
+            if p >= name.len() || name[p] == b':' {
+                p = last;
+                break;
+            }
+            if name[last] == b'.' || dot > last {
+                ext_start = Some(dot);
+            }
+            continue;
+        }
+        if byte == b':' || is_dir_sep(byte) {
+            break;
+        }
+        p += 1;
+    }
+    let dot = ext_start?;
+    if dot == 0 || dot + 1 == p {
         return None;
     }
-    Some(&base[dot + 1..])
+    Some(&path[basename_start + dot + 1..basename_start + p])
 }
 
 struct StoredMagic {
@@ -399,7 +447,12 @@ impl Registry {
     }
 
     fn canonical(&self, type_name: &str) -> String {
-        let lowered = lowercase(type_name);
+        // Upstream only calls String#downcase when ASCII A-Z is present.
+        let lowered = if type_name.bytes().any(|byte| byte.is_ascii_uppercase()) {
+            type_name.to_lowercase()
+        } else {
+            type_name.to_string()
+        };
         self.aliases.get(&lowered).cloned().unwrap_or(lowered)
     }
 

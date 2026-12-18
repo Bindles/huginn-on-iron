@@ -344,7 +344,10 @@ pub fn lcs_indices<T: Eq + std::hash::Hash>(old: &[T], new: &[T]) -> Vec<Option<
     }
 
     let mut thresh: Vec<usize> = Vec::new();
-    // Each link stores (previous link index, old index, new index).
+    // Links are immutable snapshots: each threshold slot points at one node in
+    // this arena, and each node points at the previous chain node. Ruby stores
+    // the actual previous tuple, so later slot updates must not alter history.
+    let mut slot_links: Vec<Option<usize>> = Vec::new();
     let mut links: Vec<(Option<usize>, usize, usize)> = Vec::new();
 
     for i in a_start..=a_finish {
@@ -398,24 +401,25 @@ pub fn lcs_indices<T: Eq + std::hash::Hash>(old: &[T], new: &[T]) -> Vec<Option<
                 }
                 if thresh.len() <= slot {
                     thresh.resize(slot + 1, 0);
-                    links.resize(slot + 1, (None, 0, 0));
+                    slot_links.resize(slot + 1, None);
                 }
+                let previous = if slot > 0 { slot_links[slot - 1] } else { None };
+                let node = links.len();
+                links.push((previous, i as usize, j));
                 thresh[slot] = j;
-                links[slot] = (if slot > 0 { Some(slot - 1) } else { None }, i as usize, j);
+                slot_links[slot] = Some(node);
                 limit = slot as isize;
             }
             m -= 1;
         }
     }
 
-    if let Some(mut link) = thresh.len().checked_sub(1) {
-        loop {
-            let (previous, i, j) = links[link];
+    if let Some(last_slot) = thresh.len().checked_sub(1) {
+        let mut link = slot_links[last_slot];
+        while let Some(node) = link {
+            let (previous, i, j) = links[node];
             set_match(&mut vector, i, j);
-            match previous {
-                Some(next) => link = next,
-                None => break,
-            }
+            link = previous;
         }
     }
 
@@ -1126,29 +1130,19 @@ fn apply_simple<T: Clone + PartialEq>(
         match action {
             '-' => {
                 while a_i < change.position {
-                    let item = src.get(a_i).ok_or(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    })?;
-                    res.push(item.clone());
+                    if let Some(item) = src.get(a_i) {
+                        res.push(item.clone());
+                    }
                     a_i += 1;
                     b_j += 1;
-                }
-                if a_i >= src.len() {
-                    return Err(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    });
                 }
                 a_i += 1;
             }
             '+' => {
                 while b_j < change.position {
-                    let item = src.get(a_i).ok_or(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    })?;
-                    res.push(item.clone());
+                    if let Some(item) = src.get(a_i) {
+                        res.push(item.clone());
+                    }
                     a_i += 1;
                     b_j += 1;
                 }
@@ -1192,58 +1186,49 @@ fn apply_context<T: Clone + PartialEq>(
             '-' => {
                 let op = op.ok_or(PatchError::InvalidPosition)?;
                 while a_i < op {
-                    let item = src.get(a_i).ok_or(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    })?;
-                    res.push(item.clone());
+                    if let Some(item) = src.get(a_i) {
+                        res.push(item.clone());
+                    }
                     a_i += 1;
                     b_j += 1;
-                }
-                if a_i >= src.len() {
-                    return Err(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    });
                 }
                 a_i += 1;
             }
             '+' => {
                 let np = np.ok_or(PatchError::InvalidPosition)?;
                 while b_j < np {
-                    let item = src.get(a_i).ok_or(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    })?;
-                    res.push(item.clone());
+                    if let Some(item) = src.get(a_i) {
+                        res.push(item.clone());
+                    }
                     a_i += 1;
                     b_j += 1;
                 }
-                let element = element.cloned().ok_or(PatchError::InvalidPosition)?;
-                res.push(element);
+                if let Some(element) = element.cloned() {
+                    res.push(element);
+                }
                 b_j += 1;
             }
             '=' => {
-                let element = element.cloned().ok_or(PatchError::InvalidPosition)?;
-                res.push(element);
+                if let Some(element) = element.cloned() {
+                    res.push(element);
+                }
                 a_i += 1;
                 b_j += 1;
             }
             '!' => {
                 let op = op.ok_or(PatchError::InvalidPosition)?;
                 while a_i < op {
-                    let item = src.get(a_i).ok_or(PatchError::OutOfBounds {
-                        position: a_i,
-                        length: src.len(),
-                    })?;
-                    res.push(item.clone());
+                    if let Some(item) = src.get(a_i) {
+                        res.push(item.clone());
+                    }
                     a_i += 1;
                     b_j += 1;
                 }
-                let element = element.cloned().ok_or(PatchError::InvalidPosition)?;
                 a_i += 1;
                 b_j += 1;
-                res.push(element);
+                if let Some(element) = element.cloned() {
+                    res.push(element);
+                }
             }
             _ => return Err(PatchError::InvalidAction(change.action)),
         }

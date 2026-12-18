@@ -3,8 +3,9 @@
 This is the research registry for 40 Ruby gems that were not on the app map.
 Each repository was checked through the GitHub API on 2026-12-18 for its
 canonical path, licence and activity. The first ten have expanded clean-room
-library ports in [`gem-ports/`](../../gem-ports/README.md): 228 unit tests pass
-and 422 of 422 curated differential cases match the real Ruby gems. The
+library ports in [`gem-ports/`](../../gem-ports/README.md): 233 unit tests pass,
+422 of 422 curated differential cases and most generated differential cases
+match the real Ruby gems, with listed representation/timezone limits. The
 remaining 30 are planned candidates.
 
 The existing map already covers Huginn, Lobsters and Solidus. None of those
@@ -89,6 +90,8 @@ The 30 remaining candidates are larger frameworks, servers, databases, test
 tools or parsers. They need their own specifications before implementation.
 The ten ports in `gem-ports/` were chosen because each has a pure behaviour
 core that can be tested without a Ruby runtime and without copying source.
-Their broader surfaces are now ported and checked with 228 unit tests plus 422
-curated differential cases recorded against the real Ruby gems; the remaining
-limits are listed in [`gem-ports/README.md`](../../gem-ports/README.md).
+Their broader surfaces are now ported and checked with 233 unit tests plus 422
+curated differential cases and generated differential checks recorded against
+the real Ruby gems. This is tested port parity, not exhaustive parity; the
+remaining limits are listed in [`gem-ports/README.md`](../../gem-ports/README.md)
+and [`gem-ports/docs/TESTING.md`](../../gem-ports/docs/TESTING.md).

@@ -101,9 +101,10 @@ fn eval_duration(ctx: &mut EvalContext<'_>, args: &[Expr]) -> Result<Value, Dent
     let unit_name = match &args[1] {
         Expr::Identifier(name) => name.clone(),
         _ => {
-            return Err(type_error(
-                "DURATION() requires second argument to be an identifier",
-            ))
+            return Err(DentakuError::NoMethod {
+                receiver: "Dentaku::AST::Node".into(),
+                method: "identifier".into(),
+            })
         }
     };
     let duration = DurationValue::new(amount, &unit_name)
@@ -272,8 +273,6 @@ fn eval_eager(ctx: &mut EvalContext<'_>, name: &str, args: &[Expr]) -> Result<Va
     }
     match name {
         "abs" => Ok(Value::Number(ensure_numeric(&values[0])?.abs())),
-        "floor" => Ok(Value::Number(ensure_numeric(&values[0])?.floor())),
-        "ceil" => Ok(Value::Number(ensure_numeric(&values[0])?.ceil())),
         "trunc" => Ok(Value::Number(ensure_numeric(&values[0])?.trunc())),
         "sum" | "avg" | "mul" | "min" | "max" => {
             let flattened = flatten_values(&values);

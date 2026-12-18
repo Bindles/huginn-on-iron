@@ -73,6 +73,15 @@ fn lcs_length_handles_classic_sequences() {
 }
 
 #[test]
+fn lcs_arena_handles_long_repeated_sequences() {
+    let old: Vec<u16> = (0..600).map(|index| (index % 7) as u16).collect();
+    let new: Vec<u16> = (0..650).map(|index| (index % 5) as u16).collect();
+    let common = lcs(&old, &new);
+    assert!(!common.is_empty());
+    assert_eq!(lcs_length(&old, &new), common.len());
+}
+
+#[test]
 fn legacy_diff_reports_equal_delete_and_insert() {
     let old = ["a", "b", "c"];
     let new = ["a", "x", "c"];
@@ -505,6 +514,7 @@ fn patch_errors_are_typed() {
         patch(&["a"], &ambiguous, None),
         Err(PatchError::CannotDetermineDirection)
     );
+    // Ruby's patch treats positions past the end like nil/empty slots.
     assert_eq!(
         patch(
             &["a"],
@@ -514,10 +524,7 @@ fn patch_errors_are_typed() {
             }],
             None
         ),
-        Err(PatchError::OutOfBounds {
-            position: 1,
-            length: 1
-        })
+        Ok(vec!["a", "z"])
     );
 }
 

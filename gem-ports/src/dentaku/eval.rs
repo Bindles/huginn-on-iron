@@ -6,7 +6,7 @@ use super::calculator::Calculator;
 use super::functions::builtin_info;
 use super::parser::{Ast, BinaryOp, Expr, UnaryOp};
 use super::types::{
-    ensure_finite, ensure_numeric, type_error, value_eq, value_type_name, DentakuError, Value,
+    ensure_numeric, lowercase_ruby, type_error, value_eq, value_type_name, DentakuError, Value,
 };
 
 pub(crate) struct EvalContext<'a> {
@@ -179,12 +179,12 @@ impl<'a> EvalContext<'a> {
         match op {
             UnaryOp::Negate => {
                 let number = ensure_numeric(&value)?;
-                ensure_finite(-number, "negation").map(Value::Number)
+                Ok(Value::Number(-number))
             }
             UnaryOp::Not => Ok(Value::Bool(!value.is_truthy())),
             UnaryOp::Percentage => {
                 let number = ensure_numeric(&value)?;
-                ensure_finite(number * 0.01, "percentage").map(Value::Number)
+                Ok(Value::Number(number * 0.01))
             }
         }
     }
@@ -353,7 +353,7 @@ pub(crate) fn standardize(value: &str, case_sensitive: bool) -> String {
     if case_sensitive {
         value.to_string()
     } else {
-        value.to_lowercase()
+        lowercase_ruby(value)
     }
 }
 
@@ -518,12 +518,26 @@ fn eval_arithmetic(op: BinaryOp, left: Value, right: Value) -> Result<Value, Den
     let value = match op {
         BinaryOp::Add => a + b,
         BinaryOp::Sub => a - b,
-        BinaryOp::Mul => a * b,
+        BinaryOp::Mul => {
+            if (a.is_infinite() && b == 0.0) || (b.is_infinite() && a == 0.0) {
+                0.0
+            } else {
+                a * b
+            }
+        }
         BinaryOp::Div => {
             if b == 0.0 {
                 return Err(DentakuError::DivisionByZero);
             }
-            a / b
+            if a.is_infinite() && b.is_infinite() {
+                if a.is_sign_negative() == b.is_sign_negative() {
+                    1.0
+                } else {
+                    -1.0
+                }
+            } else {
+                a / b
+            }
         }
         BinaryOp::Mod => {
             if b == 0.0 {
@@ -539,7 +553,7 @@ fn eval_arithmetic(op: BinaryOp, left: Value, right: Value) -> Result<Value, Den
         }
         _ => unreachable!(),
     };
-    ensure_finite(value, "arithmetic").map(Value::Number)
+    Ok(Value::Number(value))
 }
 
 fn date_add(

@@ -492,6 +492,16 @@ pub enum DentakuError {
         position: usize,
         message: String,
     },
+    Tokenizer {
+        position: usize,
+        message: String,
+    },
+    /// An exception outside Dentaku's own error hierarchy, as raised by
+    /// calling `identifier` on a non-identifier duration unit in Ruby.
+    NoMethod {
+        receiver: String,
+        method: String,
+    },
     UnknownVariable(String),
     UnboundVariables(Vec<String>),
     UnknownFunction(String),
@@ -508,8 +518,15 @@ pub enum DentakuError {
 impl fmt::Display for DentakuError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            DentakuError::Parse { position, message } => {
+            DentakuError::Parse { position, message }
+            | DentakuError::Tokenizer { position, message } => {
                 write!(f, "parse error at {position}: {message}")
+            }
+            DentakuError::NoMethod { receiver, method } => {
+                write!(
+                    f,
+                    "undefined method '{method}' for an instance of {receiver}"
+                )
             }
             DentakuError::UnknownVariable(name) => write!(f, "unknown variable {name:?}"),
             DentakuError::UnboundVariables(names) => {
@@ -537,6 +554,8 @@ impl DentakuError {
     pub fn class_name(&self) -> &'static str {
         match self {
             DentakuError::Parse { .. } => "Dentaku::ParseError",
+            DentakuError::Tokenizer { .. } => "Dentaku::TokenizerError",
+            DentakuError::NoMethod { .. } => "NoMethodError",
             DentakuError::UnknownVariable(_) | DentakuError::UnboundVariables(_) => {
                 "Dentaku::UnboundVariableError"
             }
@@ -562,6 +581,18 @@ pub(crate) fn parse_error(position: usize, message: impl Into<String>) -> Dentak
         position,
         message: message.into(),
     }
+}
+
+pub(crate) fn tokenizer_error(position: usize, message: impl Into<String>) -> DentakuError {
+    DentakuError::Tokenizer {
+        position,
+        message: message.into(),
+    }
+}
+
+/// Lowercase per character, without Rust's context-sensitive final sigma.
+pub(crate) fn lowercase_ruby(value: &str) -> String {
+    value.chars().flat_map(char::to_lowercase).collect()
 }
 
 pub(crate) fn type_error(message: impl Into<String>) -> DentakuError {
@@ -624,27 +655,20 @@ pub(crate) fn parse_numeric_text(raw: &str) -> Option<f64> {
         }
         body.parse::<f64>().ok()?
     };
-    let value = if negative { -value } else { value };
-    value.is_finite().then_some(value)
+    Some(if negative { -value } else { value })
 }
 
-/// Coerce a value to a finite number, including numeric strings.
+/// Coerce a value to a number, including numeric strings.
 pub(crate) fn ensure_numeric(value: &Value) -> Result<f64, DentakuError> {
-    let number = match value {
-        Value::Number(number) => *number,
+    match value {
+        Value::Number(number) => Ok(*number),
         Value::String(text) => parse_numeric_text(text)
-            .ok_or_else(|| type_error(format!("'{text}' is not coercible to numeric")))?,
-        other => {
-            return Err(type_error(format!(
-                "{} is not coercible to numeric",
-                value_type_name(other)
-            )))
-        }
-    };
-    if !number.is_finite() {
-        return Err(type_error("number is not finite"));
+            .ok_or_else(|| type_error(format!("'{text}' is not coercible to numeric"))),
+        other => Err(type_error(format!(
+            "{} is not coercible to numeric",
+            value_type_name(other)
+        ))),
     }
-    Ok(number)
 }
 
 pub(crate) fn value_type_name(value: &Value) -> &'static str {

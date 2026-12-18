@@ -114,6 +114,31 @@ fn filename_extensions_are_case_insensitive() {
 }
 
 #[test]
+fn windows_paths_and_non_ascii_canonical_types_match_marcel() {
+    for name in [
+        "a.pdf:stream",
+        "a.PDF:stream",
+        "a.pdf.",
+        "a.pdf ",
+        "dir/file.pdf/",
+        "dir/FILE.PDF\\",
+        "dir\\file.pdf",
+        ".hidden.pdf",
+        "a.pdf::$DATA",
+        "a..pdf",
+    ] {
+        assert_eq!(
+            mime_type_from_filename(name),
+            Some("application/pdf"),
+            "{name}"
+        );
+    }
+    assert_eq!(canonical_type("text/\u{3a3}"), "text/\u{3a3}");
+    assert_eq!(canonical_type("text/\u{3c2}"), "text/\u{3c2}");
+    assert_eq!(canonical_type("TEXT/HTML"), "text/html");
+}
+
+#[test]
 fn declared_type_is_normalized_and_validated() {
     assert_eq!(
         normalize_declared(" Text/HTML ; charset=utf-8"),

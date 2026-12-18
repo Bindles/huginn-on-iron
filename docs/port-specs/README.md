@@ -96,7 +96,11 @@ A second, smaller track ports Ruby gem behaviour as the dependency-free
 `gemports` library in [`gem-ports/`](../../gem-ports/README.md). The research
 registry of 40 gems with GitHub links, licences and port notes is
 [`ruby-gem-candidates.md`](ruby-gem-candidates.md). Ten gems have expanded
-clean-room ports with 228 unit tests, fmt and clippy clean, and 422/422 curated
+clean-room ports with 233 unit tests, fmt and clippy clean, and 422/422 curated
 differential cases matching the real Ruby gems (verified with `rust-anything`
-in a temporary harness). 30 remain candidates; Brakeman is listed as a
-non-commercial-licence candidate only.
+in a temporary harness), plus generated checks: 1195/1195 and 1196/1196 built-in
+fuzz cases, 1131/1131 focused generated cases and 733/743 custom Dentaku cases
+with 10 documented object-inspect/timezone/Rational differences. These are
+broad tested results, not exhaustive Ruby parity; see the
+[testing limits](../../gem-ports/docs/TESTING.md). 30 remain candidates;
+Brakeman is listed as a non-commercial-licence candidate only.

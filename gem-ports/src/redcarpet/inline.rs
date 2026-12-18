@@ -24,7 +24,7 @@ fn is_escapable(c: char) -> bool {
     c.is_ascii_punctuation()
 }
 
-fn find_ticks_end(after: &str, count: usize) -> Option<usize> {
+pub(super) fn find_ticks_end(after: &str, count: usize) -> Option<usize> {
     let bytes = after.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -45,7 +45,7 @@ fn find_ticks_end(after: &str, count: usize) -> Option<usize> {
 
 /// Find the closing `]` for a bracketed label. Code spans and escapes are
 /// skipped so that code spans take precedence over link brackets.
-fn find_label_end(input: &str) -> Option<usize> {
+pub(super) fn find_label_end(input: &str) -> Option<usize> {
     let bytes = input.as_bytes();
     let mut i = 1usize;
     let mut depth = 1usize;
@@ -87,10 +87,10 @@ fn find_label_end(input: &str) -> Option<usize> {
     None
 }
 
-struct Target {
-    url: String,
-    title: Option<String>,
-    consumed: usize,
+pub(super) struct Target {
+    pub(super) url: String,
+    pub(super) title: Option<String>,
+    pub(super) consumed: usize,
 }
 
 fn unescape_backslashes(input: &str) -> String {
@@ -126,7 +126,7 @@ fn parse_title(rest: &str) -> Option<String> {
     }
 }
 
-fn parse_paren_target(after: &str) -> Option<Target> {
+pub(super) fn parse_paren_target(after: &str) -> Option<Target> {
     let bytes = after.as_bytes();
     if bytes.first() != Some(&b'(') {
         return None;
@@ -198,7 +198,7 @@ fn parse_paren_target(after: &str) -> Option<Target> {
     })
 }
 
-fn normalize_ref(label: &str) -> String {
+pub(super) fn normalize_ref(label: &str) -> String {
     let mut out = String::new();
     let mut last_space = true;
     for ch in label.trim().chars() {
@@ -519,7 +519,7 @@ fn try_autolink(
     None
 }
 
-fn find_delimiter(after: &str, delim: &str, underscore_no_intra: bool) -> Option<usize> {
+pub(super) fn find_delimiter(after: &str, delim: &str, underscore_no_intra: bool) -> Option<usize> {
     let bytes = after.as_bytes();
     let mut i = 0usize;
     let needle = delim.as_bytes();
@@ -625,20 +625,25 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
                 let ticks = rest.chars().take_while(|c| *c == '`').count();
                 let after = &rest[ticks..];
                 if let Some(close) = find_ticks_end(after, ticks) {
-                    let mut content = after[..close].to_string();
-                    if content.starts_with(' ')
-                        && content.ends_with(' ')
-                        && content.chars().any(|c| c != ' ')
-                    {
-                        content.remove(0);
-                        content.pop();
-                    }
+                    let content = after[..close].trim_matches(' ');
                     if doc.opt.prettify {
                         out.push_str("<code class=\"prettyprint\">");
                     } else {
                         out.push_str("<code>");
                     }
-                    out.push_str(&escape_text(&content));
+                    if doc.opt.hard_wrap {
+                        let break_tag = if doc.opt.xhtml { "<br/>\n" } else { "<br>\n" };
+                        let mut first = true;
+                        for part in content.split('\n') {
+                            if !first {
+                                out.push_str(break_tag);
+                            }
+                            out.push_str(&escape_text(part));
+                            first = false;
+                        }
+                    } else {
+                        out.push_str(&escape_text(content));
+                    }
                     out.push_str("</code>");
                     i += ticks + close + ticks;
                 } else {
@@ -695,11 +700,17 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
                 }
             }
             '\n' => {
+                let break_tag = if doc.opt.xhtml { "<br/>" } else { "<br>" };
                 if out.ends_with("  ") {
                     out.truncate(out.len() - 2);
-                    out.push_str(if doc.opt.xhtml { "<br/>\n" } else { "<br>\n" });
+                    out.push_str(break_tag);
+                    if doc.opt.hard_wrap {
+                        out.push_str(break_tag);
+                    }
+                    out.push('\n');
                 } else if doc.opt.hard_wrap {
-                    out.push_str(if doc.opt.xhtml { "<br/>\n" } else { "<br>\n" });
+                    out.push_str(break_tag);
+                    out.push('\n');
                 } else {
                     out.push('\n');
                 }
@@ -851,7 +862,7 @@ fn render_inline_impl(doc: &mut Document, input: &str, depth: usize) -> String {
                         continue;
                     }
                 }
-                let take = if count >= 2 && ch == '*' {
+                let take = if count == 3 && ch == '*' {
                     2.min(same)
                 } else {
                     1

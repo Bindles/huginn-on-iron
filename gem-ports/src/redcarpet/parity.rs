@@ -2,7 +2,10 @@
 
 use std::collections::HashMap;
 
-use super::inline::render_inline;
+use super::inline::{
+    find_delimiter, find_label_end, find_ticks_end, normalize_ref, parse_paren_target,
+    render_inline,
+};
 use super::options::{Extensions, RenderOptions};
 
 const MAX_BLOCK_DEPTH: usize = 32;
@@ -291,6 +294,30 @@ fn header_anchor(rendered: &str) -> String {
             hash = hash.wrapping_mul(33).wrapping_add(b as usize);
         }
         return format!("part-{hash:x}");
+    }
+    out
+}
+
+fn expand_tabs(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut tab = 0usize;
+    for ch in input.chars() {
+        if ch == '\t' {
+            loop {
+                out.push(' ');
+                tab += 1;
+                if tab.is_multiple_of(4) {
+                    break;
+                }
+            }
+        } else {
+            out.push(ch);
+            if ch == '\n' {
+                tab = 0;
+            } else {
+                tab += ch.len_utf8();
+            }
+        }
     }
     out
 }
@@ -968,7 +995,7 @@ fn render_footnotes(doc: &mut Document) -> String {
     out
 }
 
-fn starts_interrupting_block(doc: &Document, line: &str) -> bool {
+fn starts_interrupting_block(doc: &Document, line: &str, list_interrupts: bool) -> bool {
     if line.trim().is_empty() {
         return true;
     }
@@ -976,7 +1003,7 @@ fn starts_interrupting_block(doc: &Document, line: &str) -> bool {
     {
         return true;
     }
-    if list_marker(line).is_some() {
+    if (doc.ext.lax_spacing || list_interrupts) && list_marker(line).is_some() {
         return true;
     }
     if doc.ext.fenced_code_blocks && doc.ext.lax_spacing && fence_start(line).is_some() {
@@ -1154,21 +1181,22 @@ fn render_list(
     let mut out = String::new();
     out.push_str(if ordered { "<ol>\n" } else { "<ul>\n" });
     for item in items {
-        let blocks = if depth >= MAX_BLOCK_DEPTH {
+        let mut blocks = if depth >= MAX_BLOCK_DEPTH {
             vec![format!("<p>{}</p>", escape_text(&item.join("\n")))]
         } else {
-            parse_blocks(doc, &item, depth + 1)
+            parse_blocks_ctx(doc, &item, depth + 1, true)
         };
-        let mut body = blocks.join("\n");
-        if !loose && body.starts_with("<p>") {
-            body = body[3..].to_string();
-            if let Some(pos) = body.rfind("</p>") {
-                // Only strip the outer paragraph when there is no second block after it.
-                if body[pos + 4..].trim().is_empty() && !body[..pos].contains("</p>") {
-                    body.truncate(pos);
+        if !loose {
+            if let Some(first) = blocks.first_mut() {
+                if first.starts_with("<p>") && first.ends_with("</p>") {
+                    let inner = first[3..first.len() - 4].to_string();
+                    if !inner.contains("</p>") {
+                        *first = inner;
+                    }
                 }
             }
         }
+        let body = blocks.join("\n\n");
         out.push_str("<li>");
         out.push_str(&body);
         out.push_str("</li>\n");
@@ -1178,6 +1206,15 @@ fn render_list(
 }
 
 fn parse_blocks(doc: &mut Document, lines: &[String], depth: usize) -> Vec<String> {
+    parse_blocks_ctx(doc, lines, depth, false)
+}
+
+fn parse_blocks_ctx(
+    doc: &mut Document,
+    lines: &[String],
+    depth: usize,
+    list_interrupts: bool,
+) -> Vec<String> {
     let mut blocks = Vec::new();
     let mut i = 0usize;
     while i < lines.len() {
@@ -1410,15 +1447,10 @@ fn parse_blocks(doc: &mut Document, lines: &[String], depth: usize) -> Vec<Strin
             if lines[i].trim().is_empty() {
                 break;
             }
-            if starts_interrupting_block(doc, &lines[i]) {
+            if starts_interrupting_block(doc, &lines[i], list_interrupts) {
                 break;
             }
-            let continuation = if leading_columns(&lines[i]) >= 4 {
-                lines[i].clone()
-            } else {
-                trim_indent(&lines[i], 3).to_string()
-            };
-            paragraph.push(continuation);
+            paragraph.push(lines[i].clone());
             i += 1;
         }
         let text = paragraph.join("\n");
@@ -1433,7 +1465,9 @@ fn parse_blocks(doc: &mut Document, lines: &[String], depth: usize) -> Vec<Strin
 /// Render Markdown with Redcarpet-compatible extensions and renderer options.
 pub fn markdown_with(input: &str, extensions: &Extensions, options: &RenderOptions) -> String {
     let normalized = input.replace("\r\n", "\n").replace('\r', "\n");
-    let raw_lines: Vec<String> = normalized.split('\n').map(str::to_string).collect();
+    let normalized = normalized.strip_prefix('\u{feff}').unwrap_or(&normalized);
+    let expanded = expand_tabs(normalized);
+    let raw_lines: Vec<String> = expanded.split('\n').map(str::to_string).collect();
     let mut doc = Document::new(*extensions, options.clone());
     let lines = extract_definitions(&mut doc, raw_lines);
     let mut blocks = parse_blocks(&mut doc, &lines, 0);
@@ -1562,7 +1596,9 @@ pub fn toc_markdown(
     max_level: usize,
 ) -> String {
     let normalized = input.replace("\r\n", "\n").replace('\r', "\n");
-    let raw_lines: Vec<String> = normalized.split('\n').map(str::to_string).collect();
+    let normalized = normalized.strip_prefix('\u{feff}').unwrap_or(&normalized);
+    let expanded = expand_tabs(normalized);
+    let raw_lines: Vec<String> = expanded.split('\n').map(str::to_string).collect();
     let mut doc = Document::new(*extensions, options.clone());
     let lines = extract_definitions(&mut doc, raw_lines);
     let mut headings = Vec::new();
@@ -1608,70 +1644,229 @@ pub fn toc_markdown(
     out
 }
 
-fn strip_inline(input: &str, ext: Extensions) -> String {
-    let mut out = String::new();
+fn find_strip_close(after: &str, delimiter: &str) -> Option<usize> {
+    let mut i = 0usize;
+    while i < after.len() {
+        if after[i..].starts_with('\\') {
+            i += 1;
+            if i < after.len() {
+                i += after[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(0);
+            }
+            continue;
+        }
+        if i > 0 && after[i..].starts_with(delimiter) {
+            return Some(i);
+        }
+        i += after[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+    }
+    None
+}
+
+fn strip_parse_link(
+    rest: &str,
+    image: bool,
+    refs: &HashMap<String, RefDef>,
+) -> Option<(String, String, usize)> {
+    let prefix = usize::from(image);
+    let bracket = if image { rest.get(1..)? } else { rest };
+    if !bracket.starts_with('[') {
+        return None;
+    }
+    let end = find_label_end(bracket)?;
+    let label = &bracket[1..end];
+    let after = &bracket[end + 1..];
+    if let Some(target) = parse_paren_target(after) {
+        return Some((
+            target.url,
+            label.to_string(),
+            prefix + end + 1 + target.consumed,
+        ));
+    }
+    if let Some(tail) = after.strip_prefix('[') {
+        let close = tail.find(']')?;
+        let raw_id = &tail[..close];
+        let id = if raw_id.trim().is_empty() {
+            normalize_ref(label)
+        } else {
+            normalize_ref(raw_id)
+        };
+        let def = refs.get(&id)?;
+        return Some((def.url.clone(), label.to_string(), prefix + end + close + 3));
+    }
+    let def = refs.get(&normalize_ref(label))?;
+    Some((def.url.clone(), label.to_string(), prefix + end + 1))
+}
+
+fn strip_inline(
+    input: &str,
+    ext: Extensions,
+    refs: &HashMap<String, RefDef>,
+    depth: usize,
+) -> String {
+    if depth >= MAX_BLOCK_DEPTH {
+        return input.to_string();
+    }
+    let mut out = String::with_capacity(input.len());
     let mut i = 0usize;
     while i < input.len() {
         let rest = &input[i..];
-        if rest.starts_with('!') && rest.starts_with("![") {
-            if let Some(close) = rest.find("](") {
-                if let Some(end) = rest[close + 2..].find(')') {
-                    let alt = &rest[2..close];
-                    let url = &rest[close + 2..close + 2 + end];
-                    if alt.is_empty() {
-                        out.push_str(url);
-                    } else {
-                        out.push_str(alt);
-                        out.push(' ');
-                        out.push_str(url);
-                    }
-                    i += close + 2 + end + 1;
-                    continue;
-                }
-            }
-        }
-        if rest.starts_with('[') {
-            if let Some(close) = rest.find("](") {
-                if let Some(end) = rest[close + 2..].find(')') {
-                    let label = strip_inline(&rest[1..close], ext);
-                    let url = &rest[close + 2..close + 2 + end];
-                    out.push_str(&label);
-                    out.push_str(" (");
-                    out.push_str(url);
-                    out.push(')');
-                    i += close + 2 + end + 1;
-                    continue;
-                }
-            }
-        }
-        if rest.starts_with('<') {
-            if let Some(close) = rest.find('>') {
-                out.push_str(&rest[..=close]);
-                i += close + 1;
-                continue;
-            }
-        }
         let ch = rest.chars().next().unwrap();
         match ch {
-            '*' | '_' | '`' => {
-                i += ch.len_utf8();
-            }
-            '~' if ext.strikethrough && rest.starts_with("~~") => {
-                i += 2;
-            }
-            '=' if ext.highlight && rest.starts_with("==") => {
-                i += 2;
-            }
-            '"' if ext.quote => {
-                i += 1;
-            }
             '\\' => {
-                if let Some(next) = input[i + 1..].chars().next() {
-                    out.push(next);
-                    i += 1 + next.len_utf8();
+                if let Some(next) = rest[1..].chars().next() {
+                    if next.is_ascii_punctuation() {
+                        out.push(next);
+                        i += 1 + next.len_utf8();
+                    } else {
+                        out.push('\\');
+                        i += 1;
+                    }
                 } else {
+                    out.push('\\');
                     i += 1;
                 }
+            }
+            '`' => {
+                let ticks = rest.chars().take_while(|c| *c == '`').count();
+                let after = &rest[ticks..];
+                if let Some(close) = find_ticks_end(after, ticks) {
+                    out.push_str(after[..close].trim_matches(' '));
+                    i += ticks + close + ticks;
+                } else {
+                    out.push_str(&rest[..ticks]);
+                    i += ticks;
+                }
+            }
+            '!' if rest.starts_with("![") => {
+                if let Some((url, label, consumed)) = strip_parse_link(rest, true, refs) {
+                    let alt = strip_inline(&label, ext, refs, depth + 1);
+                    if !alt.is_empty() {
+                        out.push_str(&alt);
+                        out.push(' ');
+                    }
+                    out.push_str(&url);
+                    i += consumed;
+                } else {
+                    out.push('!');
+                    i += 1;
+                }
+            }
+            '[' => {
+                if let Some((url, label, consumed)) = strip_parse_link(rest, false, refs) {
+                    let content = strip_inline(&label, ext, refs, depth + 1);
+                    out.push_str(&content);
+                    out.push_str(" (");
+                    out.push_str(&url);
+                    out.push(')');
+                    i += consumed;
+                } else {
+                    out.push('[');
+                    i += 1;
+                }
+            }
+            '<' => {
+                if let Some(close) = rest[1..].find('>') {
+                    let inside = &rest[1..1 + close];
+                    let lower = inside.to_ascii_lowercase();
+                    let is_url = lower.starts_with("http://")
+                        || lower.starts_with("https://")
+                        || lower.starts_with("ftp://")
+                        || lower.starts_with("mailto:");
+                    let is_email = !inside.contains(' ')
+                        && !inside.contains('<')
+                        && inside.contains('@')
+                        && inside
+                            .split('@')
+                            .nth(1)
+                            .map(|domain| domain.contains('.'))
+                            .unwrap_or(false);
+                    if is_url || is_email {
+                        out.push_str(inside);
+                        i += close + 2;
+                        continue;
+                    }
+                    if inside.starts_with('!')
+                        || inside.starts_with('?')
+                        || inside.starts_with('/')
+                        || inside
+                            .chars()
+                            .next()
+                            .map(|c| c.is_ascii_alphabetic())
+                            .unwrap_or(false)
+                    {
+                        out.push_str(&rest[..close + 2]);
+                        i += close + 2;
+                        continue;
+                    }
+                }
+                out.push('<');
+                i += 1;
+            }
+            '~' if ext.strikethrough && rest.starts_with("~~") => {
+                if let Some(close) = find_strip_close(&rest[2..], "~~") {
+                    out.push_str(&strip_inline(&rest[2..2 + close], ext, refs, depth + 1));
+                    i += 2 + close + 2;
+                } else {
+                    out.push_str("~~");
+                    i += 2;
+                }
+            }
+            '=' if ext.highlight && rest.starts_with("==") => {
+                if let Some(close) = find_strip_close(&rest[2..], "==") {
+                    out.push_str(&strip_inline(&rest[2..2 + close], ext, refs, depth + 1));
+                    i += 2 + close + 2;
+                } else {
+                    out.push_str("==");
+                    i += 2;
+                }
+            }
+            '"' if ext.quote => {
+                let next_space = rest[1..]
+                    .chars()
+                    .next()
+                    .map(|c| c.is_whitespace())
+                    .unwrap_or(true);
+                if !next_space {
+                    if let Some(close) = find_strip_close(&rest[1..], "\"") {
+                        out.push_str(&strip_inline(&rest[1..1 + close], ext, refs, depth + 1));
+                        i += 1 + close + 1;
+                        continue;
+                    }
+                }
+                out.push('"');
+                i += 1;
+            }
+            '*' | '_' => {
+                let same = rest.chars().take_while(|c| *c == ch).count();
+                let count = if same >= 3 {
+                    3
+                } else if same == 2 {
+                    2
+                } else {
+                    1
+                };
+                let delimiter = &rest[..count];
+                let after = &rest[count..];
+                let next_space = after
+                    .chars()
+                    .next()
+                    .map(|c| c.is_whitespace())
+                    .unwrap_or(true);
+                let prev_word = input[..i]
+                    .chars()
+                    .next_back()
+                    .map(|c| c.is_alphanumeric())
+                    .unwrap_or(false);
+                let intra_forbidden = ch == '_' && ext.no_intra_emphasis && prev_word;
+                if !next_space && !intra_forbidden {
+                    if let Some(close) = find_delimiter(after, delimiter, intra_forbidden) {
+                        out.push_str(&strip_inline(&after[..close], ext, refs, depth + 1));
+                        i += count + close + count;
+                        continue;
+                    }
+                }
+                out.push(ch);
+                i += ch.len_utf8();
             }
             _ => {
                 out.push(ch);
@@ -1682,15 +1877,37 @@ fn strip_inline(input: &str, ext: Extensions) -> String {
     out
 }
 
+fn is_strip_block_start(line: &str, ext: Extensions) -> bool {
+    atx_heading(line, ext).is_some()
+        || list_marker(line).is_some()
+        || blockquote_content(line).is_some()
+        || is_hrule(line)
+        || (!ext.disable_indented_code_blocks && leading_columns(line) >= 4)
+        || (ext.fenced_code_blocks && fence_start(line).is_some())
+}
+
 /// StripDown-style renderer: removes Markdown formatting while keeping text,
 /// link/image targets in plain parentheses and table cells in tabs.
 pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
     let normalized = input.replace("\r\n", "\n").replace('\r', "\n");
+    let normalized = normalized.strip_prefix('\u{feff}').unwrap_or(&normalized);
+    let expanded = expand_tabs(normalized);
     let ext = *extensions;
-    let lines: Vec<&str> = normalized.split('\n').collect();
+    let raw_lines: Vec<&str> = expanded.split('\n').collect();
+    let mut refs: HashMap<String, RefDef> = HashMap::new();
+    let mut lines: Vec<&str> = Vec::with_capacity(raw_lines.len());
+    for line in raw_lines {
+        if let Some((label, def)) = parse_ref_def(line) {
+            refs.insert(label, def);
+            lines.push("");
+        } else {
+            lines.push(line);
+        }
+    }
     let mut out_lines: Vec<String> = Vec::new();
     let mut i = 0usize;
     let mut fence: Option<(char, usize)> = None;
+    let mut list_indent: Option<usize> = None;
     while i < lines.len() {
         let line = lines[i];
         if ext.fenced_code_blocks {
@@ -1705,8 +1922,6 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
                         if marker == open_marker && count >= open_count =>
                     {
                         fence = None;
-                        // Drop the separator newline before code from the
-                        // previous paragraph when there was a blank line.
                         i += 1;
                         continue;
                     }
@@ -1720,16 +1935,53 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
             continue;
         }
         if line.trim().is_empty() {
+            list_indent = None;
             i += 1;
             continue;
         }
+        if let Some(base) = list_indent {
+            let indent = leading_columns(line);
+            if indent > base {
+                let remove = (base + 2).min(indent);
+                let content = strip_columns(line, remove);
+                let text = if let Some(marker) = list_marker(&content) {
+                    strip_inline(marker.content.trim(), ext, &refs, 0)
+                } else {
+                    strip_inline(content.trim_start(), ext, &refs, 0)
+                };
+                if !text.is_empty() {
+                    out_lines.push(text);
+                }
+                i += 1;
+                continue;
+            }
+            list_indent = None;
+        }
+        if i + 1 < lines.len()
+            && leading_columns(line) <= 3
+            && !line.trim().is_empty()
+            && list_marker(line).is_none()
+            && blockquote_content(line).is_none()
+            && !is_hrule(line)
+            && atx_heading(line, ext).is_none()
+            && is_setext_underline(lines[i + 1]).is_some()
+        {
+            out_lines.push(strip_inline(trim_indent(line, 3).trim(), ext, &refs, 0));
+            i += 2;
+            continue;
+        }
         if let Some((_, text)) = atx_heading(line, ext) {
-            out_lines.push(strip_inline(&text, ext));
+            out_lines.push(strip_inline(&text, ext, &refs, 0));
+            i += 1;
+            continue;
+        }
+        if is_hrule(line) {
             i += 1;
             continue;
         }
         if let Some(marker) = list_marker(line) {
-            let content = strip_inline(marker.content.trim(), ext);
+            list_indent = Some(marker.marker_indent);
+            let content = strip_inline(marker.content.trim(), ext, &refs, 0);
             if !content.is_empty() {
                 out_lines.push(content);
             }
@@ -1737,21 +1989,45 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
             continue;
         }
         if let Some(inner) = blockquote_content(line) {
-            let content = strip_inline(inner.trim(), ext);
+            let mut text = inner;
+            i += 1;
+            while i < lines.len() {
+                if let Some(next) = blockquote_content(lines[i]) {
+                    text.push('\n');
+                    text.push_str(&next);
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            let content = strip_inline(&text, ext, &refs, 0);
             if !content.is_empty() {
                 out_lines.push(content);
             }
-            i += 1;
             continue;
         }
         if !ext.disable_indented_code_blocks && leading_columns(line) >= 4 {
-            while i < lines.len() && (lines[i].trim().is_empty() || leading_columns(lines[i]) >= 4)
-            {
-                if !lines[i].trim().is_empty() {
-                    out_lines.push(strip_columns(lines[i], 4));
+            let mut block_lines: Vec<String> = Vec::new();
+            while i < lines.len() {
+                if lines[i].trim().is_empty() {
+                    let mut next = i + 1;
+                    while next < lines.len() && lines[next].trim().is_empty() {
+                        next += 1;
+                    }
+                    if next < lines.len() && leading_columns(lines[next]) >= 4 {
+                        block_lines.push(String::new());
+                        i += 1;
+                    } else {
+                        break;
+                    }
+                } else if leading_columns(lines[i]) >= 4 {
+                    block_lines.push(strip_columns(lines[i], 4));
+                    i += 1;
+                } else {
+                    break;
                 }
-                i += 1;
             }
+            out_lines.extend(block_lines);
             continue;
         }
         if ext.tables
@@ -1760,14 +2036,7 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
             && is_table_separator(lines[i + 1]).is_some()
         {
             let mut row_index = i;
-            let mut first = true;
-            let mut skip_next = false;
             while row_index < lines.len() && !lines[row_index].trim().is_empty() {
-                if skip_next {
-                    skip_next = false;
-                    row_index += 1;
-                    continue;
-                }
                 if is_table_separator(lines[row_index]).is_some() {
                     row_index += 1;
                     continue;
@@ -1775,22 +2044,28 @@ pub fn strip_markdown(input: &str, extensions: &Extensions) -> String {
                 let cells = split_table_row(lines[row_index]);
                 let mut row = String::new();
                 for cell in cells {
-                    row.push_str(&strip_inline(&cell, ext));
+                    row.push_str(&strip_inline(&cell, ext, &refs, 0));
                     row.push('\t');
                 }
                 out_lines.push(row);
-                let _ = first;
-                first = false;
                 row_index += 1;
             }
             i = row_index;
             continue;
         }
-        out_lines.push(strip_inline(line.trim_start(), ext));
+        let mut paragraph = String::from(line);
         i += 1;
+        while i < lines.len() && !lines[i].trim().is_empty() {
+            let next = lines[i];
+            if is_strip_block_start(next, ext) {
+                break;
+            }
+            paragraph.push('\n');
+            paragraph.push_str(next);
+            i += 1;
+        }
+        out_lines.push(strip_inline(&paragraph, ext, &refs, 0));
     }
-    // Join lines, but preserve explicit code block newlines without adding an
-    // extra blank separator between ordinary source lines.
     let mut result = out_lines.join("\n");
     if !result.is_empty() {
         result.push('\n');

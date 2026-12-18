@@ -303,10 +303,7 @@ impl Countless {
         if fetched_size == 0 && self.page == 1 {
             self.count = Some(0);
         }
-        if !(fetched_size > 0 || self.page == 1) || self.headless {
-            if self.headless {
-                return;
-            }
+        if !(fetched_size > 0 || self.page == 1) {
             self.in_count = 0;
             self.from = 0;
             self.to = 0;

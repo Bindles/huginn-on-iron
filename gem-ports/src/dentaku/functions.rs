@@ -36,7 +36,7 @@ pub struct BuiltinInfo {
 /// Metadata for every built-in function. Names are lowercase.
 pub fn builtin_info(name: &str) -> Option<BuiltinInfo> {
     let (return_type, min_args, max_args) = match name {
-        "abs" | "floor" | "ceil" | "trunc" => (FunctionType::Numeric, 1, Some(1)),
+        "abs" | "trunc" => (FunctionType::Numeric, 1, Some(1)),
         "round" | "roundup" | "rounddown" => (FunctionType::Numeric, 1, Some(2)),
         "sum" | "mul" | "avg" => (FunctionType::Numeric, 1, None),
         "min" | "max" => (FunctionType::Numeric, 0, None),

@@ -14,9 +14,10 @@ has five code projects:
   open.
 - **Ruby gem ports** — ten expanded clean-room Rust library ports of Ruby
   gems: FriendlyId, Pagy, AASM, Rack::Attack, Dentaku, http_accept_language,
-  Marcel, Diff::LCS, Redcarpet and Rinku. The 228 unit tests pass, and 422 of
-  422 curated differential cases match the real Ruby gems. A candidate registry
-  lists 40 gems checked on GitHub.
+  Marcel, Diff::LCS, Redcarpet and Rinku. The 233 unit tests pass, and 422 of
+  422 curated differential cases match the real Ruby gems, with additional
+  generated checks and documented limits. A candidate registry lists 40 gems
+  checked on GitHub.
 - **iron API probe** — a tested reference harness for Rust developers who build
   on `iron`, with the framework corrections the ports depend on.
 
@@ -126,9 +127,12 @@ Current verification (2026-12-18):
   `cargo clippy --all-targets -- -D warnings` pass.
 - Solidus: 17 tests pass (8 unit, 9 app); `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass.
-- Ruby gem ports: 228 unit tests pass; `cargo fmt --check` and
+- Ruby gem ports: 233 unit tests pass; `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass; 422/422 curated differential
-  cases match the real Ruby gems.
+  cases match the real Ruby gems, plus 1195/1195 and 1196/1196 built-in fuzz
+  cases, 1131/1131 focused generated cases and 733/743 custom Dentaku cases
+  (10 known representation/timezone differences). Known limits and harness-only
+  adapters are in [`gem-ports/docs/TESTING.md`](gem-ports/docs/TESTING.md).
 - API probe: 17 tests pass; `cargo fmt --check` and
   `cargo clippy --all-targets -- -D warnings` pass (last checked 2026-12-09).
 - The blog and its linked documents serve from the workspace root.

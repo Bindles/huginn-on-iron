@@ -5,11 +5,16 @@ behaviour of its gem without a Ruby runtime, copied Ruby source or third-party
 Rust dependencies. The crate is a library with no binary, database or network
 service, and it keeps `#![forbid(unsafe_code)]`.
 
-**Status (2026-12-18):** 10 expanded ports. **228 unit tests pass**;
+**Status (2026-12-18):** 10 expanded ports. **233 unit tests pass**;
 `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` pass. A
 differential suite run with `rust-anything` against the real Ruby gems matches
-**422 of 422** curated cases across 40 module functions. See
-[Testing](docs/TESTING.md) for the exact commands and limits.
+**422 of 422** curated cases across 40 module functions, plus **1195/1195** and
+**1196/1196** built-in fuzz cases (seeds 1 and 2), **1131/1131** focused
+generated cases and **733/743** custom Dentaku cases. The 10 Dentaku
+differences are object-inspect, local-timezone and Rational-format differences
+listed in [Testing](docs/TESTING.md). These results show broad tested
+behaviour, not exhaustive parity. See [Testing](docs/TESTING.md) for the exact
+commands and limits.
 
 The wider list of 40 candidate gems with GitHub links, licences and port notes
 is in [the candidate registry](../docs/port-specs/ruby-gem-candidates.md) and
@@ -40,15 +45,26 @@ modules with the same shape.
 
 - Tool: `rust-anything` 6.1.0, with the Ruby bridge built against Ruby 4.0.
 - Inputs: **422 curated cases** in a temporary JSONL file, covering normal,
-  boundary and malformed inputs for all ten modules.
-- Comparison: exact value comparison. Result on 2026-12-18: **422/422 match**.
+  boundary and malformed inputs for all ten modules; plus generated `fuzz`
+  runs and custom generators in the temporary harness.
+- Comparison: exact value comparison. Results on 2026-12-18: curated
+  **422/422**; built-in fuzz seed 1 **1195/1195**; seed 2 **1196/1196**;
+  focused generator **1131/1131**; custom Dentaku generator **733/743**.
+- Known Dentaku differences in those 10 cases: 6 Ruby `Duration::Value`
+  `#<...:0x...>` inspect strings contain process-random object ids; 3 date
+  outputs use the Windows Ruby local `-05:00` offset where the port emits UTC
+  `Z`; 1 same-day date subtraction is Ruby `Rational` `0/1` where the port
+  returns numeric `0`.
 - The harness, installed gems and generated bridge live outside the repository
   in a temporary folder and are not committed. The crate stays
-  dependency-free.
+  dependency-free. A small amount of harness code outside the crate adapts
+  Rack request path/URI errors, Pagy query/request error ordering and the
+  Active Support `max_length` range guard; those helpers are not public
+  `gemports` APIs.
 
-The suite checks the documented behaviour and the curated edge cases; it is
-not an exhaustive proof of every public method or every Ruby encoding path.
-See [Testing](docs/TESTING.md) for what remains unproven.
+The suite checks documented behaviour and curated and generated edge cases;
+it is not an exhaustive proof of every public method, Ruby object/encoding path
+or upstream test. See [Testing](docs/TESTING.md) for what remains unproven.
 
 ## Quick start
 
@@ -89,7 +105,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-On 2026-12-18: 228 tests passed, formatting is clean and clippy reports no
+On 2026-12-18: 233 tests passed, formatting is clean and clippy reports no
 warnings. The tests are pure Rust unit tests; no Ruby runtime is required.
 
 ## Scope and gaps
@@ -110,6 +126,8 @@ runtime replacement:
   client is bundled.
 - `dentaku` supports the calculator language and Rust callbacks. It has no
   Ruby object bridge or arbitrary Ruby method dispatch inside formulas.
+  Dates use UTC `Z` output where this machine's Ruby uses the local offset, and
+  durations are typed values rather than Ruby `#<...:0x...>` inspect strings.
 - `http_accept_language` models Rack-style middleware over its `Env` type and
   AutoLocale helpers; it has no Rails controller or cookie integration.
 - `marcel` embeds static MIME tables and runtime rule registration. It has no

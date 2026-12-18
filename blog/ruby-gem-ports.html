@@ -27,10 +27,11 @@
     <p class="kicker">2026-12-18 · Ruby gems · library ports</p>
     <h1>Ruby gem ports: ten expanded ports verified against Ruby</h1>
     <p class="lede">Ten Ruby gems now have expanded clean-room Rust ports in the
-      <code>gem-ports/</code> crate. The crate passes 228 unit tests and matches
-      422 of 422 curated differential cases against the real Ruby gems.</p>
-    <p class="meta">Status: 10 expanded ports · 228 tests · 422/422 differential
-      cases match · 40-gem registry ·
+      <code>gem-ports/</code> crate. The crate passes 233 unit tests and matches
+      422 of 422 curated differential cases against the real Ruby gems, plus
+      generated differential checks with documented limits.</p>
+    <p class="meta">Status: 10 expanded ports · 233 tests · 422/422 curated
+      cases plus generated checks · 40-gem registry ·
       <a href="2026-12-18-ruby-gem-ports.md">Markdown source</a></p>
 
     <h2>What was built</h2>
@@ -98,7 +99,7 @@
     <h2>How it was checked</h2>
     <p>On 2026-12-18, with target folder <code>D:/huginn-target</code>:</p>
     <ul>
-      <li><strong>228 unit tests pass</strong> in <code>gem-ports/</code>. The
+      <li><strong>233 unit tests pass</strong> in <code>gem-ports/</code>. The
         crate is pure Rust, with no Ruby runtime needed for
         <code>cargo test</code>.</li>
       <li><code>cargo fmt --check</code> passes.</li>
@@ -108,19 +109,27 @@
         oracle facade, and compared with the real Rust modules through a
         generated <code>rust-anything</code> 6.1.0 bridge on Ruby 4.0. Exact
         comparison of <strong>422 curated cases</strong> gave
-        <strong>422/422 match</strong>. The harness and installed gems live
-        outside the repository and are not committed.</li>
+        <strong>422/422 match</strong>. Built-in fuzz gave
+        <strong>1195/1195</strong> (seed 1) and <strong>1196/1196</strong>
+        (seed 2); a focused generator gave <strong>1131/1131</strong>; a custom
+        Dentaku generator gave <strong>733/743</strong>. The harness and
+        installed gems live outside the repository and are not committed.</li>
+      <li><strong>Known Dentaku differences:</strong> the 10 remaining custom
+        cases are Ruby object-id inspect strings (6), local Windows Ruby
+        timezone offset <code>-05:00</code> versus UTC <code>Z</code> (3), and
+        Ruby <code>Rational</code> <code>0/1</code> versus numeric
+        <code>0</code> (1).</li>
     </ul>
     <p>The tests cover normal, boundary and malformed inputs across all ten
-      modules. The differential suite is a strong parity check for those cases,
-      not proof of every method or Ruby encoding path.</p>
+      modules. The differential suites are a strong parity check for those
+      cases, not proof of every method or Ruby encoding path.</p>
 
     <h2>Limits and unproven items</h2>
     <ul>
-      <li><strong>Curated parity, not exhaustive parity.</strong> The 422
-        differential cases are hand-curated. They do not generate every
-        upstream test or cover Ruby object and encoding bridges,
-        ActiveRecord/Rails/Rack integration or every public method.</li>
+      <li><strong>Tested parity, not exhaustive parity.</strong> The 422 curated
+        cases and generated runs cover the facade functions, not every upstream
+        test, public method, Ruby object/encoding path or
+        Rails/ActiveRecord/Rack integration.</li>
       <li><strong>No database or framework runtime.</strong> FriendlyId uses an
         in-memory store; Pagy has no framework glue or frontend assets;
         Rack::Attack is a rule engine with an in-memory default store and an
@@ -132,9 +141,13 @@
         levels and inline nesting at 64. Rinku's HTML-preserving functions
         still assume trusted HTML; use the plain-text helpers for untrusted
         text.</li>
-      <li><strong>No fuzz, property tests, benchmarks or consumer app.</strong>
-        No live web app uses the crate yet. No browser check applies because
-        the crate renders no UI.</li>
+      <li><strong>No committed property tests, benchmarks or consumer app.</strong>
+        The fuzz and custom generator runs used the temporary harness and are
+        not repository tests. Some compatibility adapters (Rack URI/path
+        errors, Pagy query/request error ordering and the
+        <code>max_length</code> range guard) live only in that harness. No live
+        web app uses the crate yet. No browser check applies because the crate
+        renders no UI.</li>
       <li><strong>Candidates are unbuilt.</strong> The 30 candidate gems have
         no code; the registry is a researched plan, not an implementation
         claim.</li>

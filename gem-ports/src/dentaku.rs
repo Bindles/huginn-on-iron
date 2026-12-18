@@ -240,7 +240,10 @@ mod tests {
             4.0
         );
         assert_eq!(evaluate_number("if(x > 2, abs(-5), 0)", &env).unwrap(), 5.0);
-        assert_eq!(evaluate_number("sqrt(9) + floor(2.9)", &env).unwrap(), 5.0);
+        assert_eq!(
+            evaluate_number("sqrt(9) + rounddown(2.9)", &env).unwrap(),
+            5.0
+        );
         assert_eq!(evaluate_number("sum(1, {2, 3})", &env).unwrap(), 6.0);
         assert_eq!(evaluate_number("avg(1, 2)", &env).unwrap(), 1.5);
         assert_eq!(evaluate_number("mul(2, {3, 4})", &env).unwrap(), 24.0);
@@ -275,24 +278,24 @@ mod tests {
         ));
         assert!(matches!(
             evaluate("(1 + 2", &env),
-            Err(DentakuError::Parse { .. })
+            Err(DentakuError::Tokenizer { .. })
         ));
         assert!(matches!(
             evaluate("1 @ 2", &env),
-            Err(DentakuError::Parse { .. })
+            Err(DentakuError::Tokenizer { .. })
         ));
         assert!(matches!(
             evaluate("sqrt(-1)", &env),
             Err(DentakuError::TypeError(_))
         ));
-        assert!(matches!(
+        assert_eq!(
             evaluate("1e308 * 10", &env),
-            Err(DentakuError::TypeError(_))
-        ));
-        assert!(matches!(
+            Ok(Value::Number(f64::INFINITY))
+        );
+        assert_eq!(
             evaluate("1e308 + 1e308", &env),
-            Err(DentakuError::TypeError(_))
-        ));
+            Ok(Value::Number(f64::INFINITY))
+        );
         assert!(matches!(
             evaluate("round(1, 400)", &env),
             Err(DentakuError::TypeError(_))
@@ -1053,5 +1056,50 @@ mod tests {
             calculator.humanize("MAP(items, x, x * 2)", &none).unwrap(),
             "for each x in items: x times 2"
         );
+    }
+
+    #[test]
+    fn dependency_rules_errors_and_dotted_identifiers_match_dentaku() {
+        let none = HashMap::new();
+        assert_eq!(
+            dependencies("NOT(z) / (foo % foo)", &none).unwrap(),
+            vec!["z", "foo"]
+        );
+        assert_eq!(
+            dependencies("(foo / 0) ^ (bar_1 = bar_1)", &none).unwrap(),
+            vec!["foo", "bar_1"]
+        );
+        assert_eq!(
+            dependencies("MAX(foo, (foo - 0))", &none).unwrap(),
+            vec!["foo", "foo"]
+        );
+        assert_eq!(
+            dependencies("((1.5 = foo) > SUM(z, foo))", &none).unwrap(),
+            vec!["foo", "z"]
+        );
+        assert_eq!(
+            dependencies("(NOT(a.b) > a.b)", &none).unwrap(),
+            vec!["a.b"]
+        );
+        assert_eq!(identifiers("MAX(foo, (foo - 0))").unwrap(), vec!["foo"]);
+        assert_eq!(identifiers(".leading + 1").unwrap(), vec![".leading"]);
+        assert_eq!(identifiers("a..b").unwrap(), vec!["a..b"]);
+        assert!(matches!(
+            dependencies("DURATION(2, foo) + 2020-01-01", &none),
+            Err(DentakuError::Parse { .. })
+        ));
+        assert_eq!(
+            dependencies("DURATION(2, 3)", &none).unwrap(),
+            Vec::<String>::new()
+        );
+        assert_eq!(identifiers("DURATION(2, 3)").unwrap(), Vec::<String>::new());
+        assert!(matches!(
+            evaluate("DURATION(2, 3)", &none),
+            Err(DentakuError::NoMethod { .. })
+        ));
+        assert!(matches!(
+            evaluate("\"abc", &none),
+            Err(DentakuError::Tokenizer { .. })
+        ));
     }
 }

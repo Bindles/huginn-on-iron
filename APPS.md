@@ -24,7 +24,7 @@ architecture notes, operations notes, tests and blog post.
 | **iron** | Rust web framework | Pinned submodule, not modified here | iron, MIT | `vendor/iron` | [iron README](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/README.md) | [Porting notes](https://github.com/Bindles/iron/blob/f2644243e414bc86c9c1cccc822fa980d4de581d/PORTING.md) | — | 2026-12-08 |
 | **Lobsters port** | Link aggregator web app | **Complete first port** — 17 tests (10 unit, 7 app); see [Testing](lobsters/docs/TESTING.md) | Lobsters, BSD-3 | [`lobsters/`](lobsters/) | [`README`](lobsters/README.md) | [Architecture](lobsters/docs/ARCHITECTURE.md) · [Operations](lobsters/docs/OPERATIONS.md) · [Tests](lobsters/docs/TESTING.md) · [Spec](docs/port-specs/lobsters.md) | [Post](blog/lobsters-on-iron.html) · [Source](blog/2026-12-18-lobsters-on-iron.md) | 2026-12-18 |
 | **Solidus port** | Storefront web app | **Working core** — catalog, cart, promotions, checkout, orders, admin skeleton; 17 tests (8 unit, 9 app); mail and admin gaps listed | Solidus, BSD-3 | [`solidus/`](solidus/) | [`README`](solidus/README.md) | [Architecture](solidus/docs/ARCHITECTURE.md) · [Operations](solidus/docs/OPERATIONS.md) · [Tests](solidus/docs/TESTING.md) · [Spec](docs/port-specs/solidus.md) | [Post](blog/solidus-on-iron.html) · [Source](blog/2026-12-18-solidus-on-iron.md) | 2026-12-18 |
-| **Ruby gem ports** | Ten expanded Rust library gem ports | **Expanded ports** — 228 tests; 422/422 curated Ruby differential cases match; see [Testing](gem-ports/docs/TESTING.md) | 10 Ruby gems, see [gem map](#ruby-gem-port-map) | [`gem-ports/`](gem-ports/) | [`README`](gem-ports/README.md) | [Architecture](gem-ports/docs/ARCHITECTURE.md) · [Operations](gem-ports/docs/OPERATIONS.md) · [Tests](gem-ports/docs/TESTING.md) · [Candidates](docs/port-specs/ruby-gem-candidates.md) | [Post](blog/ruby-gem-ports.html) · [Source](blog/2026-12-18-ruby-gem-ports.md) | 2026-12-18 |
+| **Ruby gem ports** | Ten expanded Rust library gem ports | **Expanded ports** — 233 tests; 422/422 curated differential cases plus 4,255/4,265 generated cases match (10 documented Dentaku representation/timezone limits); see [Testing](gem-ports/docs/TESTING.md) | 10 Ruby gems, see [gem map](#ruby-gem-port-map) | [`gem-ports/`](gem-ports/) | [`README`](gem-ports/README.md) | [Architecture](gem-ports/docs/ARCHITECTURE.md) · [Operations](gem-ports/docs/OPERATIONS.md) · [Tests](gem-ports/docs/TESTING.md) · [Candidates](docs/port-specs/ruby-gem-candidates.md) | [Post](blog/ruby-gem-ports.html) · [Source](blog/2026-12-18-ruby-gem-ports.md) | 2026-12-18 |
 
 ## Repository and dependency state
 
@@ -81,9 +81,10 @@ architecture notes, operations notes, tests and blog post.
 
 Forty Ruby gems not already in this map, verified on GitHub on 2026-12-18.
 The first ten have expanded clean-room Rust ports in
-[`gem-ports/`](gem-ports/README.md): 228 unit tests pass and 422 of 422
-curated differential cases match the real Ruby gems. The other 30 are
-candidates; see the
+[`gem-ports/`](gem-ports/README.md): 233 unit tests pass, 422 of 422 curated
+differential cases and 4,255 of 4,265 generated differential cases match the
+real Ruby gems (10 documented Dentaku representation/timezone limits). The
+other 30 are candidates; see the
 [candidate registry](docs/port-specs/ruby-gem-candidates.md) for methods and
 licence notes.
 
@@ -168,11 +169,15 @@ Minimum documentation for each new app:
 
 ## Known gaps across the workspace
 
-- The Ruby gem ports are expanded pure-Rust ports with 228 unit tests and
-  422/422 curated differential cases matching the real Ruby gems. They remain
-  library ports: no ActiveRecord, Rails or Rack runtime, no Ruby object bridge
-  and no exhaustive upstream test replay. Each module documents its gaps in
-  [`gem-ports/README.md`](gem-ports/README.md). The other 30 candidates in the
+- The Ruby gem ports are expanded pure-Rust ports with 233 unit tests, 422/422
+  curated differential cases and 4,255/4,265 generated differential cases
+  matching the real Ruby gems. The 10 gaps are Dentaku Ruby object-id inspect
+  strings, local-timezone vs UTC date output and Rational vs numeric display.
+  Some Rack/Pagy/Active Support edge adaptations live in the temporary harness,
+  not the crate. They remain library ports: no ActiveRecord, Rails or Rack
+  runtime, no Ruby object bridge and no exhaustive upstream test replay. Each
+  module documents its gaps in [`gem-ports/README.md`](gem-ports/README.md).
+  The other 30 candidates in the
   [candidate registry](docs/port-specs/ruby-gem-candidates.md) have no code.
   Brakeman is listed as a candidate only because its licence is non-commercial.
 - Solidus is a working core, not full parity yet: no order confirmation

@@ -40,9 +40,10 @@ gem-ports/
   results. The classic helper APIs keep their earlier signatures for backward
   compatibility.
 - **Deterministic ordering.** Diff ties prefer deletes before inserts; page
-  slots are ordered; language quality ordering reproduces the Ruby gem's
-  `Array#sort` tie rotation; Redcarpet and StripDown renderers end non-empty
-  blocks with the same trailing newline as Redcarpet.
+  slots are ordered; language quality ordering reproduces the Windows UCRT
+  `qsort` tie order observed in the recorded Ruby 4.0 oracle (Ruby does not
+  define tie order); Redcarpet and StripDown renderers end non-empty blocks
+  with the same trailing newline as Redcarpet.
 - **Safe output.** The classic `redcarpet::markdown` helper escapes raw HTML
   and blocks unsafe URL schemes. The optioned `Markdown` engine follows
   configured Redcarpet renderer options, blocks dangerous URL schemes, and uses
@@ -166,11 +167,16 @@ same scanner for untrusted input.
 ## Verification boundary
 
 A temporary Ruby oracle and `rust-anything` bridge outside this repository
-compare 40 facade functions against the real gems. The 422 curated cases match
-exactly; see [Testing](TESTING.md) for coverage and limits. The Rust code is
-new; static data tables follow the public upstream data (Marcel's Apache-2.0
-MIME database and Active Support's MIT Latin transliteration table). No Ruby
-source is copied into the crate.
+compare 40 facade functions against the real gems. The 422 curated cases,
+built-in fuzz seeds 1 and 2 (1195 and 1196 cases), the 1131 focused generated
+cases and 733 of 743 custom Dentaku cases match exactly; see
+[Testing](TESTING.md) for coverage and the 10 documented Dentaku
+representation/timezone differences. Some harness-only adapters handle Rack
+URI errors, Pagy query/request error ordering and the `max_length` range guard;
+they are not part of the crate. The Rust code is new; static data tables follow
+the public upstream data (Marcel's Apache-2.0 MIME database and Active
+Support's MIT Latin transliteration table). No Ruby source is copied into the
+crate.
 
 ## Clean-room boundary
 

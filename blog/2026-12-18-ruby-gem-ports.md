@@ -1,7 +1,7 @@
 # Ruby gem ports: ten expanded ports verified against Ruby
 
 **Date:** 2026-12-18  
-**Status:** 10 expanded ports · 228 tests · 422/422 differential cases match · 40-gem registry  
+**Status:** 10 expanded ports · 233 tests · 422/422 curated differential cases plus generated checks · 40-gem registry  
 **Code:** [`gem-ports/`](../gem-ports/)  
 **Docs:** [README](../gem-ports/README.md) · [Architecture](../gem-ports/docs/ARCHITECTURE.md) · [Operations](../gem-ports/docs/OPERATIONS.md) · [Testing](../gem-ports/docs/TESTING.md)  
 **Map entry:** [`APPS.md`](../APPS.md)
@@ -66,7 +66,7 @@ is non-commercial; Sidekiq is LGPL-3.0.
 
 On 2026-12-18, with target folder `D:/huginn-target`:
 
-- **228 unit tests pass** in `gem-ports/`. The crate is pure Rust, with no Ruby
+- **233 unit tests pass** in `gem-ports/`. The crate is pure Rust, with no Ruby
   runtime needed for `cargo test`.
 - `cargo fmt --check` passes.
 - `cargo clippy --all-targets -- -D warnings` passes.
@@ -74,19 +74,23 @@ On 2026-12-18, with target folder `D:/huginn-target`:
   folder, exposed through a 40-function Ruby oracle facade, and compared with
   the real Rust modules through a generated `rust-anything` 6.1.0 bridge on
   Ruby 4.0. Exact comparison of **422 curated cases** gave **422/422 match**.
-  The harness and installed gems live outside the repository and are not
-  committed.
+  Built-in fuzz gave **1195/1195** (seed 1) and **1196/1196** (seed 2); a
+  focused generator gave **1131/1131**; a custom Dentaku generator gave
+  **733/743**. The harness and installed gems live outside the repository and
+  are not committed.
+- **Known Dentaku differences:** the 10 remaining custom cases are Ruby
+  object-id inspect strings (6), local Windows Ruby timezone offset `-05:00`
+  versus UTC `Z` (3), and Ruby `Rational` `0/1` versus numeric `0` (1).
 
 The tests cover normal, boundary and malformed inputs across all ten modules.
-The differential suite is a strong parity check for those cases, not proof of
+The differential suites are a strong parity check for those cases, not proof of
 every method or Ruby encoding path.
 
 ## Limits and unproven items
 
-- **Curated parity, not exhaustive parity.** The 422 differential cases are
-  hand-curated. They do not generate every upstream test or cover Ruby object
-  and encoding bridges, ActiveRecord/Rails/Rack integration or every public
-  method.
+- **Tested parity, not exhaustive parity.** The 422 curated cases and generated
+  runs cover the facade functions, not every upstream test, public method,
+  Ruby object/encoding path or Rails/ActiveRecord/Rack integration.
 - **No database or framework runtime.** FriendlyId uses an in-memory store;
   Pagy has no framework glue or frontend assets; Rack::Attack is a rule engine
   with an in-memory default store and an injectable cache trait, not Rack
@@ -96,8 +100,12 @@ every method or Ruby encoding path.
   ZIP/XML scans. Redcarpet block nesting is capped at 32 levels and inline
   nesting at 64. Rinku's HTML-preserving functions still assume trusted HTML;
   use the plain-text helpers for untrusted text.
-- **No fuzz, property tests, benchmarks or consumer app.** No live web app
-  uses the crate yet. No browser check applies because the crate renders no UI.
+- **No committed property tests, benchmarks or consumer app.** The fuzz and
+  custom generator runs used the temporary harness and are not repository
+  tests. Some compatibility adapters (Rack URI/path errors, Pagy query/request
+  error ordering and the `max_length` range guard) live only in that harness.
+  No live web app uses the crate yet. No browser check applies because the
+  crate renders no UI.
 - **Candidates are unbuilt.** The 30 candidate gems have no code; the registry
   is a researched plan, not an implementation claim.
 

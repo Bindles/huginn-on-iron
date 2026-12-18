@@ -583,6 +583,15 @@ fn stripdown_renderer_cases() {
 }
 
 #[test]
+fn bom_and_wildcard_emphasis_match_redcarpet() {
+    assert_eq!(rc("\u{feff}# Title\n"), "<h1>Title</h1>\n");
+    assert_eq!(rc("./x/**/*.json"), "<p>./x/*<em>/</em>.json</p>\n");
+    assert_eq!(rc("**/*.json"), "<p>*<em>/</em>.json</p>\n");
+    assert_eq!(rc("a**b"), "<p>a**b</p>\n");
+    assert_eq!(rc("a**b**c"), "<p>a<strong>b</strong>c</p>\n");
+}
+
+#[test]
 fn reference_links_and_extra_blocks() {
     let md = "This is [Google][1] and [Example][].\n\n[1]: https://google.com \"Google\"\n[Example]: https://example.com";
     let out = rc(md);
@@ -661,6 +670,6 @@ fn html5_blocks_and_script_tags() {
         "\t<section>\n\t\t<p>The quick brown fox jumps over the lazy dog.</p>\n\t</section>";
     assert_eq!(
         rc(section_code),
-        "<pre><code>&lt;section&gt;\n\t&lt;p&gt;The quick brown fox jumps over the lazy dog.&lt;/p&gt;\n&lt;/section&gt;\n</code></pre>\n"
+        "<pre><code>&lt;section&gt;\n    &lt;p&gt;The quick brown fox jumps over the lazy dog.&lt;/p&gt;\n&lt;/section&gt;\n</code></pre>\n"
     );
 }

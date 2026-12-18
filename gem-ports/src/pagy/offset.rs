@@ -239,7 +239,13 @@ impl Offset {
         }
         let count = options.count;
         let limit = options.limit;
-        let natural_last = if count == 0 { 1 } else { count.div_ceil(limit) };
+        // Pagy computes `[(@count.to_f / @limit).ceil, 1].max`, so very large
+        // counts follow IEEE-754 rounding just like Ruby's Float division.
+        let natural_last = if count == 0 {
+            1
+        } else {
+            ((count as f64 / limit as f64).ceil() as usize).max(1)
+        };
         let last = match options.max_pages {
             Some(cap) => natural_last.min(cap.max(1)),
             None => natural_last,

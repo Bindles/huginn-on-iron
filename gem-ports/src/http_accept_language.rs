@@ -271,6 +271,148 @@ fn ruby_to_f(text: &str) -> f64 {
     token.parse::<f64>().unwrap_or(0.0)
 }
 
+type HeaderEntry = (usize, Option<String>, f64);
+
+fn compare_quality(left: &HeaderEntry, right: &HeaderEntry) -> i32 {
+    // Ruby's block is `|(_, left), (_, right)| right <=> left`, so a positive
+    // result means the first argument belongs after the second.
+    match right.2.partial_cmp(&left.2).unwrap_or(Ordering::Equal) {
+        Ordering::Less => -1,
+        Ordering::Equal => 0,
+        Ordering::Greater => 1,
+    }
+}
+
+/// Reproduce the UCRT `qsort` that Ruby's `Array#sort` uses on Windows.
+///
+/// `Array#sort` is unstable and Ruby does not specify tie order. This matches
+/// the recorded Windows Ruby 4.0 oracle, including its selection sort for
+/// small runs and median-of-three quicksort for larger ones.
+fn sort_header_entries(entries: &mut [HeaderEntry]) {
+    if entries.len() < 2 {
+        return;
+    }
+    let mut stack: Vec<(isize, isize)> = Vec::new();
+    let mut lo = 0isize;
+    let mut hi = entries.len() as isize - 1;
+    'recurse: loop {
+        let size = (hi - lo + 1) as usize;
+        if size <= 8 {
+            let mut end = hi;
+            while end > lo {
+                let mut max = lo;
+                let mut p = lo + 1;
+                while p <= end {
+                    if compare_quality(&entries[p as usize], &entries[max as usize]) > 0 {
+                        max = p;
+                    }
+                    p += 1;
+                }
+                entries.swap(max as usize, end as usize);
+                end -= 1;
+            }
+        } else {
+            let mut mid = lo + (size / 2) as isize;
+            if compare_quality(&entries[lo as usize], &entries[mid as usize]) > 0 {
+                entries.swap(lo as usize, mid as usize);
+            }
+            if compare_quality(&entries[lo as usize], &entries[hi as usize]) > 0 {
+                entries.swap(lo as usize, hi as usize);
+            }
+            if compare_quality(&entries[mid as usize], &entries[hi as usize]) > 0 {
+                entries.swap(mid as usize, hi as usize);
+            }
+
+            let mut loguy = lo;
+            let mut higuy = hi;
+            loop {
+                if mid > loguy {
+                    loop {
+                        loguy += 1;
+                        if loguy >= mid
+                            || compare_quality(&entries[loguy as usize], &entries[mid as usize]) > 0
+                        {
+                            break;
+                        }
+                    }
+                }
+                if mid <= loguy {
+                    loop {
+                        loguy += 1;
+                        if loguy > hi
+                            || compare_quality(&entries[loguy as usize], &entries[mid as usize]) > 0
+                        {
+                            break;
+                        }
+                    }
+                }
+                loop {
+                    higuy -= 1;
+                    if higuy <= mid
+                        || compare_quality(&entries[higuy as usize], &entries[mid as usize]) <= 0
+                    {
+                        break;
+                    }
+                }
+                if higuy < loguy {
+                    break;
+                }
+                entries.swap(loguy as usize, higuy as usize);
+                if mid == higuy {
+                    mid = loguy;
+                }
+            }
+
+            higuy += 1;
+            if mid < higuy {
+                loop {
+                    higuy -= 1;
+                    if higuy <= mid
+                        || compare_quality(&entries[higuy as usize], &entries[mid as usize]) != 0
+                    {
+                        break;
+                    }
+                }
+            }
+            if mid >= higuy {
+                loop {
+                    higuy -= 1;
+                    if higuy <= lo
+                        || compare_quality(&entries[higuy as usize], &entries[mid as usize]) != 0
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if higuy - lo >= hi - loguy {
+                if lo < higuy {
+                    stack.push((lo, higuy));
+                }
+                if loguy < hi {
+                    lo = loguy;
+                    continue 'recurse;
+                }
+            } else {
+                if loguy < hi {
+                    stack.push((loguy, hi));
+                }
+                if lo < higuy {
+                    hi = higuy;
+                    continue 'recurse;
+                }
+            }
+        }
+
+        if let Some((next_lo, next_hi)) = stack.pop() {
+            lo = next_lo;
+            hi = next_hi;
+            continue 'recurse;
+        }
+        break;
+    }
+}
+
 fn parse_header(header: Option<&str>) -> Vec<String> {
     let Some(header) = header else {
         return Vec::new();
@@ -304,24 +446,7 @@ fn parse_header(header: Option<&str>) -> Vec<String> {
         entries.push((index, tag, quality));
     }
 
-    entries.sort_by(|a, b| {
-        b.2.partial_cmp(&a.2)
-            .unwrap_or(Ordering::Equal)
-            .then_with(|| a.0.cmp(&b.0))
-    });
-    // Ruby's Array#sort with the gem's comparator rotates equal-quality runs
-    // one place left. Reproduce that order for ties.
-    let mut start = 0usize;
-    while start < entries.len() {
-        let mut end = start + 1;
-        while end < entries.len() && entries[end].2 == entries[start].2 {
-            end += 1;
-        }
-        if end - start > 1 {
-            entries[start..end].rotate_left(1);
-        }
-        start = end;
-    }
+    sort_header_entries(&mut entries);
     entries.into_iter().filter_map(|(_, tag, _)| tag).collect()
 }
 
@@ -403,8 +528,9 @@ impl Parser {
 
     /// Return the normalized tags ordered by quality, highest first.
     ///
-    /// Equal qualities follow Ruby's `Array#sort` tie order (the tie group
-    /// rotates one place left). Wildcards are ignored. Zero-quality
+    /// Equal qualities follow Ruby's `Array#sort` tie order as observed on
+    /// the recorded Windows Ruby 4.0 oracle; Ruby does not guarantee tie order.
+    /// Wildcards are ignored. Zero-quality
     /// tags are retained (as in upstream). A single malformed entry makes the
     /// whole result empty.
     pub fn user_preferred_languages(&mut self) -> Vec<String> {
@@ -702,7 +828,7 @@ mod tests {
     // --- Upstream parser parity tests ---
 
     #[test]
-    fn upstream_parser_splits_and_orders_by_quality_stably() {
+    fn upstream_parser_splits_and_orders_by_quality() {
         let mut parser = Parser::new("en-us,en-gb;q=0.8,en;q=0.6,es-419");
         assert_eq!(
             parser.user_preferred_languages(),
@@ -712,6 +838,11 @@ mod tests {
         assert_eq!(
             five.user_preferred_languages(),
             vec!["fr", "de", "it", "es", "en"]
+        );
+        let mut earlier_ties = Parser::new("ja;q=0.5,en;q=0.9,fr;q=0.9");
+        assert_eq!(
+            earlier_ties.user_preferred_languages(),
+            vec!["en", "fr", "ja"]
         );
     }
 

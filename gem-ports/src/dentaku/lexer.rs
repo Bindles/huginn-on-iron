@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use super::types::{parse_error, DateTimeValue, DentakuError};
+use super::types::{lowercase_ruby, tokenizer_error, DateTimeValue, DentakuError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TokenCategory {
@@ -137,9 +137,9 @@ pub fn tokenize(input: &str, options: &TokenizeOptions) -> Result<Vec<Token>, De
     let stripped = strip_comments(input)?;
     let mut alias_lookup = HashMap::new();
     for (canonical, aliases) in &options.aliases {
-        let canonical = canonical.to_lowercase();
+        let canonical = lowercase_ruby(canonical);
         for alias in aliases {
-            alias_lookup.insert(alias.to_lowercase(), canonical.clone());
+            alias_lookup.insert(lowercase_ruby(alias), canonical.clone());
         }
     }
     tokenize_stripped(&stripped, options, &alias_lookup)
@@ -161,7 +161,7 @@ fn strip_comments(input: &str) -> Result<String, DentakuError> {
                 end += 1;
             }
             let Some(next) = closed else {
-                return Err(parse_error(pos, "unterminated comment"));
+                return Err(tokenizer_error(pos, "unterminated comment"));
             };
             pos = next;
         } else {
@@ -196,7 +196,7 @@ fn tokenize_stripped(
             pos += 1;
             let body_start = pos;
             let Some(offset) = input[pos..].find(quote) else {
-                return Err(parse_error(token_start, "unterminated string literal"));
+                return Err(tokenizer_error(token_start, "unterminated string literal"));
             };
             pos += offset;
             let body = input[body_start..pos].to_string();
@@ -218,7 +218,10 @@ fn tokenize_stripped(
             pos += 1;
             let body_start = pos;
             let Some(offset) = input[pos..].find('`') else {
-                return Err(parse_error(token_start, "unterminated quoted identifier"));
+                return Err(tokenizer_error(
+                    token_start,
+                    "unterminated quoted identifier",
+                ));
             };
             pos += offset;
             let body = input[body_start..pos].to_string();
@@ -276,47 +279,47 @@ fn tokenize_stripped(
                 tokens.last().map(|token| &token.kind),
                 Some(TokenKind::RBracket) | Some(TokenKind::RParen) | Some(TokenKind::Member(_))
             );
-            if !eligible {
-                return Err(parse_error(token_start, "parse error at: '.'"));
-            }
-            if had_whitespace {
-                return Err(parse_error(
-                    token_start,
-                    "parse error: whitespace before member access",
-                ));
-            }
-            pos += 1;
-            let name_start = pos;
-            let Some(first) = input[pos..].chars().next() else {
-                return Err(parse_error(token_start, "member name expected"));
-            };
-            if !(first.is_alphabetic() || first == '_') {
-                return Err(parse_error(token_start, "member name expected"));
-            }
-            while let Some(character) = input[pos..].chars().next() {
-                if character.is_alphanumeric() || character == '_' {
-                    pos += character.len_utf8();
-                } else {
-                    break;
+            let member_first = input[token_start + 1..].chars().next();
+            if eligible && member_first.is_some_and(|first| first.is_alphabetic() || first == '_') {
+                if had_whitespace {
+                    return Err(tokenizer_error(
+                        token_start,
+                        "parse error: whitespace before member access",
+                    ));
                 }
+                pos += 1;
+                let name_start = pos;
+                while let Some(character) = input[pos..].chars().next() {
+                    if character.is_alphanumeric() || character == '_' {
+                        pos += character.len_utf8();
+                    } else {
+                        break;
+                    }
+                }
+                let name = input[name_start..pos].to_string();
+                push_token(
+                    &mut tokens,
+                    TokenKind::Member(name),
+                    &input[token_start..pos],
+                    token_start,
+                    pos,
+                    had_whitespace,
+                    input,
+                );
+                continue;
             }
-            let name = input[name_start..pos].to_string();
-            push_token(
-                &mut tokens,
-                TokenKind::Member(name),
-                &input[token_start..pos],
-                token_start,
-                pos,
-                had_whitespace,
-                input,
-            );
-            continue;
+            if !starts_dotted_identifier(&input[token_start..]) {
+                return Err(tokenizer_error(token_start, "parse error at: '.'"));
+            }
         }
 
         // Words: keywords, function calls and identifiers. Numeric-looking
         // words that were not valid numbers (for example `1foo`) fall through
         // to identifiers, matching Dentaku's word-boundary numeric scanner.
-        if is_word_start(ch) || ch.is_ascii_digit() {
+        if is_word_start(ch)
+            || ch.is_ascii_digit()
+            || (ch == '.' && starts_dotted_identifier(&input[pos..]))
+        {
             let (kind, end) = scan_word(input, pos, had_whitespace, tokens.last(), aliases)?;
             pos = end;
             // Function scanner emits the function token and its opening
@@ -380,7 +383,7 @@ fn tokenize_stripped(
             ('[', _) => (TokenKind::LBracket, 1),
             (']', _) => (TokenKind::RBracket, 1),
             _ => {
-                return Err(parse_error(
+                return Err(tokenizer_error(
                     token_start,
                     format!("parse error at: '{}'", &input[token_start..]),
                 ))
@@ -392,7 +395,7 @@ fn tokenize_stripped(
             TokenKind::RParen => {
                 nesting -= 1;
                 if nesting < 0 {
-                    return Err(parse_error(token_start, "too many closing parentheses"));
+                    return Err(tokenizer_error(token_start, "too many closing parentheses"));
                 }
             }
             _ => {}
@@ -408,7 +411,7 @@ fn tokenize_stripped(
         );
     }
     if nesting > 0 {
-        return Err(parse_error(input.len(), "too many opening parentheses"));
+        return Err(tokenizer_error(input.len(), "too many opening parentheses"));
     }
     Ok(tokens)
 }
@@ -492,8 +495,7 @@ fn scan_number(input: &str, start: usize) -> Result<Option<(TokenKind, usize)>, 
         let value = u128::from_str_radix(text, 16)
             .ok()
             .map(|v| v as f64)
-            .filter(|v| v.is_finite())
-            .ok_or_else(|| parse_error(start, "invalid hexadecimal number"))?;
+            .ok_or_else(|| tokenizer_error(start, "invalid hexadecimal number"))?;
         return Ok(Some((TokenKind::Number(value), end)));
     }
     let bytes = input.as_bytes();
@@ -537,17 +539,31 @@ fn scan_number(input: &str, start: usize) -> Result<Option<(TokenKind, usize)>, 
     let value = raw
         .parse::<f64>()
         .ok()
-        .filter(|value| value.is_finite())
-        .ok_or_else(|| parse_error(start, format!("invalid number {raw:?}")))?;
+        .ok_or_else(|| tokenizer_error(start, format!("invalid number {raw:?}")))?;
     Ok(Some((TokenKind::Number(value), end)))
 }
 
 fn is_word_start(ch: char) -> bool {
-    ch.is_alphabetic() || ch == '_'
+    ch.is_alphabetic() || ch == '_' || is_combining_mark(ch)
+}
+
+fn starts_dotted_identifier(input: &str) -> bool {
+    let mut rest = input;
+    while let Some(stripped) = rest.strip_prefix('.') {
+        rest = stripped;
+    }
+    rest.chars().next().is_some_and(is_word_continue_char)
+}
+
+fn is_combining_mark(ch: char) -> bool {
+    matches!(
+        ch as u32,
+        0x0300..=0x036F | 0x1AB0..=0x1AFF | 0x1DC0..=0x1DFF | 0x20D0..=0x20FF | 0xFE20..=0xFE2F
+    )
 }
 
 fn is_word_continue_char(ch: char) -> bool {
-    ch.is_alphanumeric() || ch == '_'
+    ch.is_alphanumeric() || ch == '_' || is_combining_mark(ch)
 }
 
 fn scan_word(
@@ -572,7 +588,7 @@ fn scan_word(
         pos += 1;
     }
     let word = &input[start..word_end];
-    let lower = word.to_lowercase();
+    let lower = lowercase_ruby(word);
     let mut after_word = pos;
     while let Some(ch) = input[after_word..].chars().next() {
         if ch.is_whitespace() {
@@ -666,24 +682,28 @@ fn scan_word(
     }
 
     if bang {
-        return Err(parse_error(word_end, "parse error: unexpected '!'"));
+        return Err(tokenizer_error(word_end, "parse error: unexpected '!'"));
     }
 
     // Identifiers may contain internal dots (`user.age`). Member access after
     // `]` or `)` was handled before this function is called.
     let mut ident_end = word_end;
-    while let Some(dot_rest) = input.get(ident_end..) {
-        if !dot_rest.starts_with('.') {
+    loop {
+        let dots_start = ident_end;
+        let mut probe = dots_start;
+        while input[probe..].starts_with('.') {
+            probe += 1;
+        }
+        if probe == dots_start {
             break;
         }
-        let after_dot = ident_end + 1;
-        let Some(next) = input[after_dot..].chars().next() else {
+        let Some(next) = input[probe..].chars().next() else {
             break;
         };
         if !is_word_continue_char(next) {
             break;
         }
-        ident_end = after_dot;
+        ident_end = probe;
         while let Some(ch) = input[ident_end..].chars().next() {
             if is_word_continue_char(ch) {
                 ident_end += ch.len_utf8();
@@ -782,7 +802,7 @@ fn scan_datetime(
     let raw = &input[start..end];
     match DateTimeValue::parse(raw) {
         Some(value) => Ok(Some((value, end))),
-        None => Err(parse_error(start, format!("invalid date/time {raw:?}"))),
+        None => Err(tokenizer_error(start, format!("invalid date/time {raw:?}"))),
     }
 }
 

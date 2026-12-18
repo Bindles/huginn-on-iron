@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use super::functions::{builtin_info, CustomFunction};
 use super::lexer::{Token, TokenKind, TokenizeOptions};
-use super::types::{parse_error, DentakuError, StaticType, Value};
+use super::types::{lowercase_ruby, parse_error, DentakuError, StaticType, Value};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BinaryOp {
@@ -402,7 +402,7 @@ impl<'a> Parser<'a> {
                 let name = if self.case_sensitive {
                     name.clone()
                 } else {
-                    name.to_lowercase()
+                    lowercase_ruby(name)
                 };
                 Ok(Expr::Identifier(name))
             }
@@ -558,9 +558,6 @@ impl<'a> Parser<'a> {
                 self.require_identifier_arg(name, args, 1, "second")?;
                 self.require_identifier_arg(name, args, 2, "third")?;
             }
-            "duration" => {
-                self.require_identifier_arg(name, args, 1, "second")?;
-            }
             _ => {}
         }
         Ok(())
@@ -664,35 +661,43 @@ impl<'a> Parser<'a> {
     ) -> Result<(), DentakuError> {
         let left_type = self.static_type(left);
         let right_type = self.static_type(right);
-        let left_ok = match op {
-            BinaryOp::Add | BinaryOp::Sub => matches!(
-                left_type,
-                StaticType::Unknown
-                    | StaticType::Number
-                    | StaticType::Integer
-                    | StaticType::Array
-                    | StaticType::DateTime
-            ),
-            _ => matches!(
-                left_type,
-                StaticType::Unknown | StaticType::Number | StaticType::Integer | StaticType::Array
-            ),
-        };
-        let right_ok = match op {
-            BinaryOp::Add | BinaryOp::Sub => matches!(
-                right_type,
-                StaticType::Unknown
-                    | StaticType::Number
-                    | StaticType::Integer
-                    | StaticType::Array
-                    | StaticType::Duration
-                    | StaticType::DateTime
-            ),
-            _ => matches!(
-                right_type,
-                StaticType::Unknown | StaticType::Number | StaticType::Integer | StaticType::Array
-            ),
-        };
+        let left_ok = expr_has_dependencies(left)
+            || match op {
+                BinaryOp::Add | BinaryOp::Sub => matches!(
+                    left_type,
+                    StaticType::Unknown
+                        | StaticType::Number
+                        | StaticType::Integer
+                        | StaticType::Array
+                        | StaticType::DateTime
+                ),
+                _ => matches!(
+                    left_type,
+                    StaticType::Unknown
+                        | StaticType::Number
+                        | StaticType::Integer
+                        | StaticType::Array
+                ),
+            };
+        let right_ok = expr_has_dependencies(right)
+            || match op {
+                BinaryOp::Add | BinaryOp::Sub => matches!(
+                    right_type,
+                    StaticType::Unknown
+                        | StaticType::Number
+                        | StaticType::Integer
+                        | StaticType::Array
+                        | StaticType::Duration
+                        | StaticType::DateTime
+                ),
+                _ => matches!(
+                    right_type,
+                    StaticType::Unknown
+                        | StaticType::Number
+                        | StaticType::Integer
+                        | StaticType::Array
+                ),
+            };
         if !left_ok || !right_ok {
             let actual = if !left_ok {
                 self.type_label(left)
@@ -724,7 +729,44 @@ impl<'a> Parser<'a> {
     fn require_logical_operand(&self, expr: &Expr, _operation: &str) -> Result<(), DentakuError> {
         match self.static_type(expr) {
             StaticType::Unknown | StaticType::Logical => Ok(()),
+            _ if expr_has_dependencies(expr) => Ok(()),
             _ => Err(parse_error(0, "requires logical operands")),
+        }
+    }
+}
+
+/// Ruby's static combinators accept an operand when its static dependency walk
+/// finds any identifier, even if its inferred type is numeric.
+fn expr_has_dependencies(expr: &Expr) -> bool {
+    match expr {
+        Expr::Identifier(_) => true,
+        Expr::Literal(_) => false,
+        Expr::Unary { expr, .. } => expr_has_dependencies(expr),
+        Expr::Binary { left, right, .. } => {
+            expr_has_dependencies(left) || expr_has_dependencies(right)
+        }
+        Expr::Array(items) => items.iter().any(expr_has_dependencies),
+        Expr::Access { target, index } => {
+            expr_has_dependencies(target) || expr_has_dependencies(index)
+        }
+        Expr::Member { target, .. } => expr_has_dependencies(target),
+        Expr::Case {
+            switch,
+            branches,
+            else_expr,
+        } => {
+            expr_has_dependencies(switch)
+                || branches
+                    .iter()
+                    .any(|(when, then)| expr_has_dependencies(when) || expr_has_dependencies(then))
+                || else_expr.as_deref().is_some_and(expr_has_dependencies)
+        }
+        Expr::Function { name, args } => {
+            if name == "duration" {
+                args.first().is_some_and(expr_has_dependencies)
+            } else {
+                args.iter().any(expr_has_dependencies)
+            }
         }
     }
 }
